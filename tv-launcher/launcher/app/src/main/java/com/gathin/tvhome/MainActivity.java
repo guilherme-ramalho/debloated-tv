@@ -579,12 +579,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         raceBar = findViewById(R.id.raceBar);
         racePager = findViewById(R.id.racePager);
         gameDay = GameDay.create(this, cfg.gameDay, handler, this::updatePanel);
-        if (cfg.keepWatchingRow) {
+        if (cfg.keepWatchingRow && findViewById(R.id.watchRow) != null) {
             // A card in focus: the dock's glass and name shelf step aside, as for the App library pill.
-            watchRow = new KeepWatchingRow(this, findViewById(R.id.watchRow), findViewById(R.id.watchCards), () -> {
+            // keep_watching_frost: the cards show the wallpaper's small blurred copy (made once per picture).
+            watchRow = new KeepWatchingRow(this, findViewById(R.id.watchRow), findViewById(R.id.watchCards),
+                    findViewById(R.id.watchSeeAll), cfg.keepWatchingFrost ? () -> wallpaperPlayer.frost() : null, () -> {
                 hideGlass();
                 hideHero();
             });
+            if (cfg.keepWatchingFrost) wallpaperPlayer.setFrostListener(watchRow::frostChanged);
         }
         // The rotation runs on the clock that never jumps: setting the TV's time must not stall or stretch a turn.
         rotationStart = SystemClock.elapsedRealtime();
@@ -686,8 +689,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             public void onChildViewDetachedFromWindow(@NonNull View v) {
             }
         });
-        if (dockRow) grid.addItemDecoration(new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
-                singleRow, cfg.dockBandAll));
+        if (dockRow) {
+            DockDecoration dock = new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
+                    singleRow, cfg.dockBandAll);
+            // Keep watching shares the band's width (Home 19); the grid and the row start at the same x.
+            if (watchRow != null) dock.setBandListener(watchRow::align);
+            grid.addItemDecoration(dock);
+        }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {

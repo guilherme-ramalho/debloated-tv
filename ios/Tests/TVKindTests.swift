@@ -121,6 +121,17 @@ final class KeepWatchingTests: XCTestCase {
         XCTAssertNil(older.keepWatchingRow)
     }
 
+    /// KWT-12: Home 19 offers frosted glass for the row's cards and says whether it's on; older Homes don't.
+    func testHomeSaysWhetherFrostedGlassIsOn() throws {
+        let json = #"{"features":["keepWatchingRow","keepWatchingFrost"],"keepWatchingRow":true,"keepWatchingFrost":true,"version":19}"#
+        let home = try JSONDecoder().decode(LauncherHome.self, from: Data(json.utf8))
+        XCTAssertTrue(home.supports("keepWatchingFrost"))
+        XCTAssertEqual(home.keepWatchingFrost, true)
+        let older = try JSONDecoder().decode(LauncherHome.self, from: Data(#"{"features":["keepWatchingRow"],"keepWatchingRow":true,"version":18}"#.utf8))
+        XCTAssertFalse(older.supports("keepWatchingFrost"))
+        XCTAssertNil(older.keepWatchingFrost)
+    }
+
     func testHomesListDecodesAndIsChecked() throws {
         let json = #"{"allowed":true,"items":[{"id":"12","package":"com.netflix.ninja","title":"A show","episode":"S2 · E5","positionMs":1900000,"durationMs":3280000,"lastWatched":1794900000,"posterJPEG":"/9j/4AAQ"},{"id":"13","package":"com.amazon.amazonvideo.livingroom","title":"A film","episode":"","positionMs":0,"durationMs":0,"lastWatched":1794800000}]}"#
         let list = try JSONDecoder().decode(KeepWatchingList.self, from: Data(json.utf8))

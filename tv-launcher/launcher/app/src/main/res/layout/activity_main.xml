@@ -429,14 +429,40 @@
             android:clipToPadding="false"
             android:visibility="gone">
 
-            <TextView
-                android:id="@+id/watchLabel"
-                android:layout_width="wrap_content"
+            <!-- The label and, when there are more shows than cards, the See all pill at the row's right end. -->
+            <LinearLayout
+                android:id="@+id/watchHeader"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/watch_title"
-                android:textColor="#D9FFFFFF"
-                android:textSize="14sp"
-                android:fontFamily="@string/font_light" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <TextView
+                    android:id="@+id/watchLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/watch_title"
+                    android:textColor="#EBFFFFFF"
+                    android:textSize="14sp"
+                    android:fontFamily="@string/font_regular" />
+
+                <TextView
+                    android:id="@+id/watchSeeAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="12sp"
+                    android:fontFamily="@string/font_regular"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/watchCards"

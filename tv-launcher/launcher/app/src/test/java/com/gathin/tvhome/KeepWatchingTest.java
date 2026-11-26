@@ -62,12 +62,22 @@ public class KeepWatchingTest {
     }
 
     /** KWT-08: the row on Home shows up to four shows; with more, the fourth place is See all. */
-    @Test public void rowShowsFourOrThreeAndSeeAll() {
+    @Test public void rowShowsUpToThreeAndSeeAllWhenThereAreMore() {
         assertEquals(Collections.emptyList(), KeepWatchingRow.plan(0));
         assertEquals(Arrays.asList("show"), KeepWatchingRow.plan(1));
-        assertEquals(Arrays.asList("show", "show", "show", "show"), KeepWatchingRow.plan(4));
-        assertEquals(Arrays.asList("show", "show", "show", "seeAll"), KeepWatchingRow.plan(5));
+        assertEquals(Arrays.asList("show", "show", "show"), KeepWatchingRow.plan(3));
+        assertEquals(Arrays.asList("show", "show", "show", "seeAll"), KeepWatchingRow.plan(4));
         assertEquals(Arrays.asList("show", "show", "show", "seeAll"), KeepWatchingRow.plan(50));
+    }
+
+    @Test public void aNarrowDockBandTakesFewerCards() {
+        // 210 dp cards, 15 dp gaps (at 1 px per dp): a five-app band fits three, a three-app band two.
+        assertEquals(3, KeepWatching.rowCapacity(1100, 210, 15));
+        assertEquals(2, KeepWatching.rowCapacity(514, 210, 15));
+        assertEquals(1, KeepWatching.rowCapacity(300, 210, 15));
+        assertEquals(1, KeepWatching.rowCapacity(0, 210, 15));
+        assertEquals(Arrays.asList("show", "show", "seeAll"), KeepWatchingRow.plan(3, 2));
+        assertEquals(Arrays.asList("show", "show"), KeepWatchingRow.plan(2, 2));
     }
 
     /** KWT-08: time left and progress come from the app's own position and length; none when it gave neither. */

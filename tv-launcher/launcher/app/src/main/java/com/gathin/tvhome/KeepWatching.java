@@ -217,15 +217,21 @@ final class KeepWatching {
 
     // ---- the row on Home (Home 17, keep_watching_row) -------------------------------------------------
 
-    /** Cards the row on Home shows: up to 4 shows; with more, the 4th place is "See all". */
-    static final int ROW_CARDS = 4;
+    /** Cards the row on Home shows (Home 19): up to 3 shows; with more, a "See all" pill above the row's right end. */
+    static final int ROW_CARDS = 3;
 
-    static int rowShows(int total) {
-        return total <= ROW_CARDS ? total : ROW_CARDS - 1;
+    /** How many cards fit a band [width] wide: cards at least [minCard] wide with [gap] between, 1 to ROW_CARDS. */
+    static int rowCapacity(int width, int minCard, int gap) {
+        if (minCard <= 0) return ROW_CARDS;
+        return Math.max(1, Math.min(ROW_CARDS, (width + gap) / (minCard + gap)));
     }
 
-    static boolean rowSeeAll(int total) {
-        return total > ROW_CARDS;
+    static int rowShows(int total, int capacity) {
+        return Math.min(total, Math.max(1, capacity));
+    }
+
+    static boolean rowSeeAll(int total, int capacity) {
+        return total > Math.max(1, capacity);
     }
 
     /** Minutes left in the show, or -1 when the app gave no position or length (or it's finished). */

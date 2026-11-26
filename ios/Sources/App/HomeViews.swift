@@ -573,7 +573,37 @@ struct WeatherRow: View {
     }
 }
 
-/// Keep watching on TV Home itself (Home 17): up to four shows above the dock, See all for the rest.
+/// Keep watching's cards on TV Home (Home 19): tinted glass, or frosted with the wallpaper blurred behind them. The
+/// blurred copy is made once per wallpaper on the TV, so neither costs anything while Home is on screen.
+struct FrostedGlassSetting: View {
+    let home: LauncherHome
+    @EnvironmentObject private var editor: HomeEditor
+    @EnvironmentObject private var settings: AppSettings
+    @State private var working = false
+    var body: some View {
+        Toggle(isOn: Binding(get: { home.keepWatchingFrost == true }, set: { change($0) })) {
+            HStack(spacing: 11) {
+                Image(systemName: "square.on.square.intersection.dashed").font(.system(size: 18)).frame(width: 25).foregroundStyle(.white)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Frosted glass").font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
+                    Text("Keep watching's cards show your wallpaper, softly blurred").font(.system(size: 12)).foregroundStyle(QuietTheme.muted)
+                }
+            }
+        }
+        .tint(Color(red: 71/255, green: 156/255, blue: 142/255)).disabled(working || !editor.ready)
+        .padding(.horizontal, 13).padding(.vertical, 10).frame(minHeight: 61)
+        .accessibilityIdentifier("frostedGlassSetting")
+    }
+    private func change(_ on: Bool) {
+        working = true
+        Task {
+            defer { working = false }
+            do { try await editor.setKeepWatchingFrost(on) } catch { settings.notice = error.localizedDescription }
+        }
+    }
+}
+
+/// Keep watching on TV Home itself (Home 17): up to three shows above the dock (Home 19), See all for the rest.
 struct KeepWatchingRowSetting: View {
     let home: LauncherHome
     @EnvironmentObject private var editor: HomeEditor
@@ -644,6 +674,9 @@ struct LookView: View {
                     }.buttonStyle(.plain).disabled(working != nil || !editor.ready)
                         .accessibilityAddTraits(current == look ? .isSelected : [])
                 }
+            }
+            if let home = editor.snapshot?.home, home.supports("keepWatchingFrost") {
+                QuietCard { FrostedGlassSetting(home: home) }
             }
             QuietCaption(text: "Changes apply to the TV right away.")
         }.quietNavigation("Look")

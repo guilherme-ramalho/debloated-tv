@@ -34,6 +34,14 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private final boolean singleRow;
     /** dock_band_all: in a single row, the band runs behind every app instead of the dock apps only. */
     private final boolean bandAll;
+    /** Told where the band's sides are (Keep watching lines its cards up with them); null when nobody asks. */
+    private BandListener bandListener;
+    private int reportedLeft = Integer.MIN_VALUE, reportedRight = Integer.MIN_VALUE;
+
+    /** The band's left and right edges in the grid's coordinates (the tiles' when no band is drawn). */
+    interface BandListener { void onBand(int left, int right); }
+
+    void setBandListener(BandListener listener) { bandListener = listener; }
 
     /**
      * @param translucent the cinematic shelf's band: the artwork and the glow show through it.
@@ -75,6 +83,15 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         return Math.max(0f, Math.min(gap, roomPx));
     }
 
+    /** Reports a change of the band's sides, after this frame (the listener may lay views out again). */
+    private void report(int left, int right) {
+        if (bandListener == null || (left == reportedLeft && right == reportedRight)) return;
+        reportedLeft = left;
+        reportedRight = right;
+        BandListener listener = bandListener;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> listener.onBand(left, right));
+    }
+
     @Override
     public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent,
                                @NonNull RecyclerView.State state) {
@@ -87,7 +104,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
 
     @Override
     public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-        if (!bandVisible) return;
+        if (!bandVisible && bandListener == null) return;
         boolean any = false;
         int cardWidth = 0;
         for (int i = 0; i < parent.getChildCount(); i++) {
@@ -139,6 +156,8 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             rect.right = Math.min(rect.right, parent.getWidth() - density);
         }
         rect.bottom += namesRoom;
+        report(Math.round(rect.left), Math.round(rect.right));
+        if (!bandVisible) return;
         if (lightGlass && (rect.top != shaderTop || rect.bottom != shaderBottom)) {
             // The pills' glass (pill_bg: white, 18% fading to 8%), a little fainter over this much larger area.
             band.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, 0x24FFFFFF, 0x0DFFFFFF,

@@ -5761,6 +5761,40 @@
         }
       }
     },
+    "Frosted glass" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milchglas"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cristal esmerilado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verre dépoli"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vetro satinato"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidro fosco"
+          }
+        }
+      }
+    },
     "Home opens the new Home screen" : {
       "localizations" : {
         "de" : {
@@ -6131,6 +6165,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuar assistindo no controle"
+          }
+        }
+      }
+    },
+    "Keep watching's cards show your wallpaper, softly blurred" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Weiterschauen-Karten zeigen dein Hintergrundbild, sanft verschwommen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las tarjetas de Seguir viendo muestran tu fondo, suavemente desenfocado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les cartes Reprendre affichent votre fond d’écran, légèrement flouté"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le schede di Continua a guardare mostrano lo sfondo, leggermente sfocato"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os cartões de Continuar assistindo mostram seu papel de parede, levemente desfocado"
           }
         }
       }

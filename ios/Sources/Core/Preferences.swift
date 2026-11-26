@@ -182,6 +182,8 @@ public struct LauncherHome: Codable, Equatable {
     public var look: String?
     /// Keep watching above the dock on TV Home (Home 17, feature "keepWatchingRow").
     public var keepWatchingRow: Bool?
+    /// Keep watching's cards as frosted glass instead of tinted (Home 19, feature "keepWatchingFrost").
+    public var keepWatchingFrost: Bool?
     /// The launcher's versionCode (1.1+). Missing means a build older than the update check (LauncherVersion).
     public var version: Int?
     public static let looks = ["cinema", "calm", "glass", "gallery"]

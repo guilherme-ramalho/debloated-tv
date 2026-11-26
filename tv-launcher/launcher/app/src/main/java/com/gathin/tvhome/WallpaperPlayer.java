@@ -59,6 +59,11 @@ final class WallpaperPlayer {
     private final Map<String, String> names;
     /** wallpaper_moods: the collection's groups by time of day; empty rotates through all of it. */
     private final Map<String, Set<String>> moods;
+    /** keep_watching_frost: a small blurred copy of each picture for Keep watching's frosted glass (GlassCard.Frost). */
+    private final boolean makeFrost;
+    private volatile Bitmap pendingFrost;
+    private Bitmap frost;
+    private Runnable frostListener;
     /** config.xml latitude and longitude for the sun's times, and today's {sunrise, sunset} once worked out. */
     private final String latitude, longitude;
     private LocalDate sunDay;
@@ -75,6 +80,7 @@ final class WallpaperPlayer {
         order = config.wallpaperOrder;
         preferences = context.getSharedPreferences("wallpaper_rotation", Context.MODE_PRIVATE);
         moods = config.wallpaperMoods;
+        makeFrost = config.keepWatchingRow && config.keepWatchingFrost;
         latitude = moods.isEmpty() ? "" : context.getString(R.string.latitude);
         longitude = moods.isEmpty() ? "" : context.getString(R.string.longitude);
         // Playback state belongs to one collection. Changing the collection starts from its first
@@ -129,6 +135,12 @@ final class WallpaperPlayer {
             first = WallpaperRotation.pick(playable, previous, order, random);
         }
     }
+
+    /** The frosted copy of the picture on screen; null when frosted glass is off or there is no picture. */
+    Bitmap frost() { return frost; }
+
+    /** Called on the main thread when the picture, and so its frosted copy, changes. */
+    void setFrostListener(Runnable listener) { frostListener = listener; }
 
     void start() {
         active = true;
@@ -282,6 +294,11 @@ final class WallpaperPlayer {
     private void show(Bitmap bitmap) {
         Bitmap old = current;
         current = bitmap;
+        if (makeFrost) {
+            frost = pendingFrost;
+            pendingFrost = null;
+            if (frostListener != null) frostListener.run();
+        }
         // The wallpaper covers the whole root; avoid drawing the fallback colour under it.
         root.setBackground(null);
         image.setImageBitmap(bitmap);
@@ -310,6 +327,8 @@ final class WallpaperPlayer {
             Bitmap decoded = BitmapFactory.decodeFile(file.getPath(), options);
             if (decoded == null) return null;
             if (dimColor != 0) new Canvas(decoded).drawColor(dimColor);
+            // Made here, before the picture moves to GPU memory where its pixels can't be read: about 2 ms once.
+            if (makeFrost) pendingFrost = GlassCard.Frost.from(decoded);
             // One copy in GPU memory instead of a software bitmap plus its texture; the decode stays off the UI
             // thread for rotations, and Home's return no longer uploads 4-8 MB to the GPU.
             Bitmap gpu = decoded.copy(Bitmap.Config.HARDWARE, false);
