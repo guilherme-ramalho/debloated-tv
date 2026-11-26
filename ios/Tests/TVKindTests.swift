@@ -177,3 +177,25 @@ final class RemoteKeysTests: XCTestCase {
         XCTAssertEqual(AssistantCommands.key(named: "channel up"), .channelUp)
     }
 }
+
+/// Bundled wallpapers (WAL-01): each is a valid photo ID, unique, and names a picture in the app's resources.
+final class BundledWallpaperTests: XCTestCase {
+    func testBundledWallpapersAreValidPhotosWithFiles() throws {
+        XCTAssertEqual(BundledWallpaper.all.count, 6)
+        XCTAssertEqual(Set(BundledWallpaper.all.map(\.id)).count, 6)
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Wallpapers")
+        var total = 0
+        for wallpaper in BundledWallpaper.all {
+            XCTAssertTrue(HomeLayout.validPhoto(wallpaper.id), wallpaper.name)
+            var layout = HomeLayout(); layout.wallpaper = wallpaper.id
+            XCTAssertNoThrow(try layout.validate())
+            XCTAssertEqual(BundledWallpaper.with(id: wallpaper.id), wallpaper)
+            let file = folder.appendingPathComponent(wallpaper.file + ".heic")
+            let size = try XCTUnwrap(try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int, wallpaper.file)
+            total += size
+        }
+        XCTAssertLessThan(total, 1_300_000, "the bundled pictures should stay about 1.1 MB in all")
+        XCTAssertNil(BundledWallpaper.with(id: "photo-" + UUID().uuidString))
+    }
+}

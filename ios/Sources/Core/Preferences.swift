@@ -45,6 +45,28 @@ public struct HomeLayout: Codable, Equatable {
         value.hasPrefix("photo-") && UUID(uuidString: String(value.dropFirst(6))) != nil
     }
 }
+/// The pictures that ship with the app (Resources/Wallpapers, HEIC at 1280×720, about 1.1 MB in all). Picking one
+/// makes it an ordinary photo wallpaper with a fixed ID, so it reaches the TV, backups and profiles like any photo
+/// and the TV needs nothing new. Licences: Unsplash License; the star cluster is NASA/ESA Hubble imagery.
+public struct BundledWallpaper: Identifiable, Equatable, Sendable {
+    /// "photo-<fixed UUID>": the same on every iPhone, so the TV's wallpaper is recognised by name.
+    public let id: String
+    public let name: String
+    public let file: String
+    public let credit: String
+
+    public static let all: [BundledWallpaper] = [
+        .init(id: "photo-609DE575-9974-4F47-AEB7-80DC83BD0560", name: "Lake at dusk", file: "lake-at-dusk", credit: "jony Y"),
+        .init(id: "photo-76766286-7FC7-49A6-9211-43F8CD2CE6BB", name: "Aurora over Reine", file: "aurora-over-reine", credit: "Johny Goerend"),
+        .init(id: "photo-2B1323CB-1EAB-4D02-AE87-E19452AE62A1", name: "Ripples", file: "ripples", credit: "Biel Morro"),
+        .init(id: "photo-506D38D3-6E7F-4D7A-B556-D6F2A2D409CB", name: "Star cluster", file: "star-cluster", credit: "NASA, ESA (Hubble)"),
+        .init(id: "photo-F3BA72FC-5F43-4008-BA3E-774708CD057F", name: "Sakura at night", file: "sakura-at-night", credit: "Takashi Miyazaki"),
+        .init(id: "photo-83F30016-5E4C-4337-AA18-D2FA5C5FAA09", name: "Lanterns in snow", file: "lanterns-in-snow", credit: "Julien"),
+    ]
+
+    public static func with(id: String) -> BundledWallpaper? { all.first { $0.id == id } }
+}
+
 public struct HomeProfile: Codable, Identifiable, Equatable {
     public var id: UUID
     public var name: String

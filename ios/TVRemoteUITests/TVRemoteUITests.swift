@@ -173,6 +173,28 @@ final class TVRemoteUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Set up TV"].waitForExistence(timeout: 5))
     }
 
+    /// WAL-01: TV tab › Wallpaper offers the pictures that ship with the app; picking one marks it and the TV tab
+    /// names it. SHOTS_DIR saves a screenshot of the picker.
+    func testBundledWallpaperIsPicked() throws {
+        let app = launch(tvState: "installed")
+        app.tabBars.buttons["TV"].tap()
+        XCTAssertTrue(app.staticTexts["Wallpaper"].waitForExistence(timeout: 5))
+        app.staticTexts["Wallpaper"].tap()
+        let lake = app.buttons["bundledWallpaper-lake-at-dusk"]
+        XCTAssertTrue(app.staticTexts["Pictures"].waitForExistence(timeout: 5))
+        for _ in 0..<3 where !lake.isHittable { app.swipeUp() }
+        lake.tap()
+        if let dir = ProcessInfo.processInfo.environment["SHOTS_DIR"] {
+            try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("wallpapers.png"))
+        }
+        // The grid is lazy: the last pictures exist once scrolled to.
+        let last = app.buttons["bundledWallpaper-lanterns-in-snow"]
+        for _ in 0..<4 where !last.exists { app.swipeUp() }
+        XCTAssertTrue(last.exists, "all six pictures are offered")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Lake at dusk"].waitForExistence(timeout: 5), "the TV tab names the picked picture")
+    }
+
     func testSupportedTVShowsItsModel() {
         let app = launch(tvState: "supported")
         app.tabBars.buttons["TV"].tap()

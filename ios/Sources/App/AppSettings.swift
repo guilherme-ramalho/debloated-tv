@@ -116,6 +116,31 @@ struct LayoutChange: Equatable { var count = 0; var apply = LayoutApply.auto }
         try encoded.write(to: photoURL(id)!, options: .atomic)
         return id
     }
+    /// Makes a bundled picture this layout's wallpaper: written once as the photo the TV receives (a JPEG under 1 MB,
+    /// like a framed photo), then picked like any photo. Returns its ID.
+    func useBundled(_ wallpaper: BundledWallpaper) throws -> String {
+        guard let url = photoURL(wallpaper.id) else { throw RemoteFailure.message(String(localized: "Could not load this picture")) }
+        if !FileManager.default.fileExists(atPath: url.path) {
+            guard let source = Bundle.main.url(forResource: wallpaper.file, withExtension: "heic", subdirectory: "Wallpapers"),
+                  let image = UIImage(contentsOfFile: source.path) else { throw RemoteFailure.message(String(localized: "Could not load this picture")) }
+            var encoded: Data?
+            for quality in [0.9, 0.8, 0.7] {
+                if let data = image.jpegData(compressionQuality: quality), data.count <= 1_000_000 { encoded = data; break }
+            }
+            guard let encoded else { throw RemoteFailure.message(String(localized: "Could not load this picture")) }
+            try encoded.write(to: url, options: .atomic)
+        }
+        editLayout { $0.wallpaper = wallpaper.id }
+        return wallpaper.id
+    }
+    /// A small copy of a bundled picture for the picker (decoded at 480 px, not 1280).
+    static func bundledThumbnail(_ wallpaper: BundledWallpaper) -> UIImage? {
+        guard let url = Bundle.main.url(forResource: wallpaper.file, withExtension: "heic", subdirectory: "Wallpapers"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 480] as CFDictionary) else { return nil }
+        return UIImage(cgImage: image)
+    }
     /// The uncropped photo a wallpaper was made from, kept on this iPhone only so the framing can be changed later.
     func sourceURL(_ id: String) -> URL? { HomeLayout.validPhoto(id) ? directory.appendingPathComponent(id + "-source.jpg") : nil }
     /// The photo to frame for this wallpaper: its saved original, or the wallpaper itself for older ones.

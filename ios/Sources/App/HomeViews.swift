@@ -11,7 +11,10 @@ struct TVHomeView: View {
     @State private var importLayout = false
     @State private var addingProfile = false
     @State private var profileName = ""
-    private var wallpaperName: LocalizedStringKey { switch settings.layout.wallpaper { case "quiet-night": return "Quiet night"; case "aurora": return "Aurora"; case "dusk": return "Dusk"; default: return "Photo" } }
+    private var wallpaperName: LocalizedStringKey {
+        if let bundled = BundledWallpaper.with(id: settings.layout.wallpaper) { return LocalizedStringKey(bundled.name) }
+        switch settings.layout.wallpaper { case "quiet-night": return "Quiet night"; case "aurora": return "Aurora"; case "dusk": return "Dusk"; default: return "Photo" }
+    }
     var body: some View {
         NavigationStack {
             QuietPage {
@@ -269,7 +272,29 @@ struct WallpaperView: View {
                     PhotosPicker(selection: $photo, matching: .images) { Label(loading ? "Preparing…" : "Choose a photo", systemImage: "photo.badge.plus").frame(maxWidth: .infinity, minHeight: 110) }
                         .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 17)).disabled(loading)
                 }
-                if HomeLayout.validPhoto(settings.layout.wallpaper) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Pictures").font(.system(size: 15, weight: .semibold))
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                        ForEach(BundledWallpaper.all) { wallpaper in
+                            Button {
+                                do { _ = try settings.useBundled(wallpaper) } catch { settings.notice = error.localizedDescription }
+                            } label: {
+                                ZStack(alignment: .bottomLeading) {
+                                    BundledThumbnail(wallpaper: wallpaper)
+                                    LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
+                                    HStack {
+                                        Text(LocalizedStringKey(wallpaper.name)).lineLimit(1)
+                                        Spacer()
+                                        if settings.layout.wallpaper == wallpaper.id { Image(systemName: "checkmark.circle.fill") }
+                                    }.foregroundStyle(.white).padding(12)
+                                }.frame(height: 110).clipShape(RoundedRectangle(cornerRadius: 17))
+                            }.buttonStyle(RemotePressStyle()).accessibilityIdentifier("bundledWallpaper-\(wallpaper.file)")
+                        }
+                    }
+                    Text("Pictures by \(BundledWallpaper.all.map(\.credit).joined(separator: ", ")), on Unsplash.")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                if HomeLayout.validPhoto(settings.layout.wallpaper), BundledWallpaper.with(id: settings.layout.wallpaper) == nil {
                     Button("Adjust photo framing", systemImage: "crop") {
                         if let image = settings.framingSource(settings.layout.wallpaper) { framing = FramingPhoto(image: image) }
                     }.buttonStyle(QuietSecondaryStyle())
@@ -297,6 +322,21 @@ struct WallpaperView: View {
                     } catch { settings.notice = error.localizedDescription }
                 } cancel: { framing = nil }
             }
+    }
+}
+
+/// A bundled picture's small copy, decoded once when it first shows.
+struct BundledThumbnail: View {
+    let wallpaper: BundledWallpaper
+    @State private var image: UIImage?
+    var body: some View {
+        GeometryReader { geometry in
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill().frame(width: geometry.size.width, height: geometry.size.height).clipped()
+            } else { Color.white.opacity(0.05) }
+        }
+        .task { if image == nil { image = AppSettings.bundledThumbnail(wallpaper) } }
+        .accessibilityHidden(true)
     }
 }
 

@@ -43,6 +43,7 @@
 		700000000000000000000019 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 700000000000000000000018 /* InfoPlist.xcstrings */; };
 		70000000000000000000001F /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 70000000000000000000001E /* AppShortcuts.xcstrings */; };
 		70000000000000000000000C /* Launcher in Resources */ = {isa = PBXBuildFile; fileRef = 70000000000000000000000B /* Launcher */; };
+		7000000000000000000000E2 /* Wallpapers in Resources */ = {isa = PBXBuildFile; fileRef = 7000000000000000000000E1 /* Wallpapers */; };
 		70000000000000000000000E /* Sources/App/DebloatFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70000000000000000000000D /* Sources/App/DebloatFlow.swift */; };
 		700000000000000000000010 /* Sources/App/DebloatViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70000000000000000000000F /* Sources/App/DebloatViews.swift */; };
 		70000000000000000000001B /* Sources/App/ConnectViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70000000000000000000001A /* Sources/App/ConnectViews.swift */; };
@@ -127,6 +128,7 @@
 		700000000000000000000018 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = InfoPlist.xcstrings; path = Resources/InfoPlist.xcstrings; sourceTree = SOURCE_ROOT; };
 		70000000000000000000001E /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = AppShortcuts.xcstrings; path = Resources/AppShortcuts.xcstrings; sourceTree = SOURCE_ROOT; };
 		70000000000000000000000B /* Launcher */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Launcher; path = Resources/Launcher; sourceTree = SOURCE_ROOT; };
+		7000000000000000000000E1 /* Wallpapers */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Wallpapers; path = Resources/Wallpapers; sourceTree = SOURCE_ROOT; };
 		70000000000000000000000D /* Sources/App/DebloatFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/App/DebloatFlow.swift; sourceTree = SOURCE_ROOT; };
 		70000000000000000000000F /* Sources/App/DebloatViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/App/DebloatViews.swift; sourceTree = SOURCE_ROOT; };
 		70000000000000000000001A /* Sources/App/ConnectViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/App/ConnectViews.swift; sourceTree = SOURCE_ROOT; };
@@ -222,6 +224,7 @@
 				7000000000000000000000F1 /* Sources/Core/ProfileMatcher.swift */,
 				700000000000000000000009 /* Profiles */,
 				70000000000000000000000B /* Launcher */,
+				7000000000000000000000E1 /* Wallpapers */,
 				700000000000000000000015 /* Localizable.xcstrings */,
 				700000000000000000000018 /* InfoPlist.xcstrings */,
 				70000000000000000000001E /* AppShortcuts.xcstrings */,
@@ -354,6 +357,7 @@
 				600000000000000000000002 /* LaunchScreen.storyboard in Resources */,
 				70000000000000000000000A /* Profiles in Resources */,
 				70000000000000000000000C /* Launcher in Resources */,
+				7000000000000000000000E2 /* Wallpapers in Resources */,
 				700000000000000000000016 /* Localizable.xcstrings in Resources */,
 				700000000000000000000019 /* InfoPlist.xcstrings in Resources */,
 				70000000000000000000001F /* AppShortcuts.xcstrings in Resources */,
