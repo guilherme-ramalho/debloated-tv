@@ -18,7 +18,10 @@ import java.util.Set;
  */
 final class HomeLooks {
     static final String CINEMA = "cinema", CALM = "calm", GLASS = "glass", GALLERY = "gallery";
-    static final List<String> NAMES = Collections.unmodifiableList(Arrays.asList(CINEMA, CALM, GLASS, GALLERY));
+    /** Home 19: whole-screen looks drawn instead of the grid (SceneHost). */
+    static final String ORBIT = SceneHost.ORBIT, BIG_TYPE = SceneHost.BIG_TYPE, CORKBOARD = SceneHost.CORKBOARD, NOIR = SceneHost.NOIR;
+    static final List<String> NAMES = Collections.unmodifiableList(Arrays.asList(CINEMA, CALM, GLASS, GALLERY,
+            ORBIT, BIG_TYPE, CORKBOARD, NOIR));
     static final String KEY = "look";
     static final String SAVED = "look_saved";
 
@@ -56,6 +59,13 @@ final class HomeLooks {
                 m.put("wallpaper_true_color", true);
                 m.put("clock_wallpaper", true);
                 m.put("home_idle_clock_minutes", 5);
+                break;
+            case ORBIT:
+            case BIG_TYPE:
+            case CORKBOARD:
+            case NOIR:     // a whole-screen look over the theme's own Home; the grid's cinematic shelf is off under it
+                m.put("cinematic_home", false);
+                m.put("home_scene", look);
                 break;
             default:
                 throw new IllegalArgumentException("Unknown look");

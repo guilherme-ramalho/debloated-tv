@@ -167,4 +167,12 @@
     <string name="watch_list_subtitle">Dalla lista Continua a guardare della TV, dal più recente</string>
     <string name="watch_hint">OK: riprendi  ·  Tieni premuto OK: rimuovi</string>
     <string name="watch_empty">Ancora niente da continuare</string>
+    <!-- Noir look (Home 19): flavour text of the case-file Home. -->
+    <string name="noir_case">CASO N. %1$s</string>
+    <string name="noir_title">IL CASO\n%1$s</string>
+    <string name="noir_quote">“Entrarono nel mio salotto chiedendo %1$s. Sapevo che sarebbe stata una lunga notte.”</string>
+    <string name="noir_open_cases">CASI APERTI</string>
+    <string name="noir_to_solve">%1$d min per risolverlo</string>
+    <string name="noir_stamp">APERTO</string>
+    <string name="noir_file">CASO %1$s</string>
 </resources>

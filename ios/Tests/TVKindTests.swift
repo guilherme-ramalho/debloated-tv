@@ -132,6 +132,17 @@ final class KeepWatchingTests: XCTestCase {
         XCTAssertNil(older.keepWatchingFrost)
     }
 
+    /// HOM-L5: Home 19 lists its looks (with the whole-screen ones) and the motion switch; older Homes offer four.
+    func testHomeListsItsLooksAndMotion() throws {
+        let json = #"{"features":["looks","motion"],"look":"orbit","looks":["cinema","calm","glass","gallery","orbit","bigtype","corkboard","noir","neon"],"motion":false,"version":19}"#
+        let home = try JSONDecoder().decode(LauncherHome.self, from: Data(json.utf8))
+        XCTAssertEqual(home.lookChoices, ["cinema", "calm", "glass", "gallery", "orbit", "bigtype", "corkboard", "noir"], "a look the app can't name is left out")
+        XCTAssertEqual(home.motion, false)
+        XCTAssertTrue(home.supports("motion"))
+        let older = try JSONDecoder().decode(LauncherHome.self, from: Data(#"{"features":["looks"],"look":"glass","version":18}"#.utf8))
+        XCTAssertEqual(older.lookChoices, ["cinema", "calm", "glass", "gallery"])
+    }
+
     func testHomesListDecodesAndIsChecked() throws {
         let json = #"{"allowed":true,"items":[{"id":"12","package":"com.netflix.ninja","title":"A show","episode":"S2 · E5","positionMs":1900000,"durationMs":3280000,"lastWatched":1794900000,"posterJPEG":"/9j/4AAQ"},{"id":"13","package":"com.amazon.amazonvideo.livingroom","title":"A film","episode":"","positionMs":0,"durationMs":0,"lastWatched":1794800000}]}"#
         let list = try JSONDecoder().decode(KeepWatchingList.self, from: Data(json.utf8))

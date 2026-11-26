@@ -270,7 +270,7 @@ import UniformTypeIdentifiers
 
     /// A look is a preset of Home switches the launcher already has (cinema, calm, glass, gallery). Applies at once.
     func setLook(_ look: String) async throws {
-        guard ready, snapshot?.home?.supports("looks") == true, LauncherHome.looks.contains(look) else { throw RemoteFailure.message(String(localized: "Wait for TV Home to connect to change the look")) }
+        guard ready, snapshot?.home?.supports("looks") == true, snapshot?.home?.lookChoices.contains(look) == true else { throw RemoteFailure.message(String(localized: "Wait for TV Home to connect to change the look")) }
         let token = generation
         let result = try await client.request("homeSettings", payload: ["look": look], as: LauncherSnapshot.self)
         guard generation == token else { throw CancellationError() }
@@ -291,6 +291,15 @@ import UniformTypeIdentifiers
         guard ready, snapshot?.home?.supports("keepWatchingFrost") == true else { throw RemoteFailure.message(String(localized: "Wait for TV Home to connect")) }
         let token = generation
         let result = try await client.request("homeSettings", payload: ["keepWatchingFrost": on], as: LauncherSnapshot.self)
+        guard generation == token else { throw CancellationError() }
+        try result.validate(); snapshot = result
+    }
+
+    /// The stars and comet of the looks with a sky (Home 19). Applies at once.
+    func setMotion(_ on: Bool) async throws {
+        guard ready, snapshot?.home?.supports("motion") == true else { throw RemoteFailure.message(String(localized: "Wait for TV Home to connect")) }
+        let token = generation
+        let result = try await client.request("homeSettings", payload: ["motion": on], as: LauncherSnapshot.self)
         guard generation == token else { throw CancellationError() }
         try result.validate(); snapshot = result
     }

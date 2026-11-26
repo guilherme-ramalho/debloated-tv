@@ -133,7 +133,7 @@ struct TVHomeView: View {
                     NavigationLink { WallpaperView() } label: { QuietRow(title: "Wallpaper", symbol: "photo", value: wallpaperName) }
                     Divider().overlay(QuietTheme.edge)
                     if let home = editor.snapshot?.home, home.supports("looks") {
-                        NavigationLink { LookView() } label: { QuietRow(title: Text("Look"), detail: Text("Cinema, Calm, Glass or Gallery"), symbol: "sparkles", value: Text(LookView.name(home.look ?? "cinema"))) }
+                        NavigationLink { LookView() } label: { QuietRow(title: Text("Look"), detail: home.lookChoices.count > 4 ? Text("From Cinema to Noir") : Text("Cinema, Calm, Glass or Gallery"), symbol: "sparkles", value: Text(LookView.name(home.look ?? "cinema"))) }
                             .accessibilityIdentifier("lookRow")
                         Divider().overlay(QuietTheme.edge)
                     }
@@ -613,6 +613,36 @@ struct WeatherRow: View {
     }
 }
 
+/// The twinkling stars and the comet of Orbit and Big type (Home 19). About 12 small redraws a second while Home is on
+/// screen, none otherwise; off, the stars stay still and cost nothing.
+struct MotionSetting: View {
+    let home: LauncherHome
+    @EnvironmentObject private var editor: HomeEditor
+    @EnvironmentObject private var settings: AppSettings
+    @State private var working = false
+    var body: some View {
+        Toggle(isOn: Binding(get: { home.motion != false }, set: { change($0) })) {
+            HStack(spacing: 11) {
+                Image(systemName: "sparkles").font(.system(size: 18)).frame(width: 25).foregroundStyle(.white)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Motion").font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
+                    Text("Twinkling stars and a passing comet").font(.system(size: 12)).foregroundStyle(QuietTheme.muted)
+                }
+            }
+        }
+        .tint(Color(red: 71/255, green: 156/255, blue: 142/255)).disabled(working || !editor.ready)
+        .padding(.horizontal, 13).padding(.vertical, 10).frame(minHeight: 61)
+        .accessibilityIdentifier("motionSetting")
+    }
+    private func change(_ on: Bool) {
+        working = true
+        Task {
+            defer { working = false }
+            do { try await editor.setMotion(on) } catch { settings.notice = error.localizedDescription }
+        }
+    }
+}
+
 /// Keep watching's cards on TV Home (Home 19): tinted glass, or frosted with the wallpaper blurred behind them. The
 /// blurred copy is made once per wallpaper on the TV, so neither costs anything while Home is on screen.
 struct FrostedGlassSetting: View {
@@ -678,25 +708,37 @@ struct LookView: View {
     @EnvironmentObject private var settings: AppSettings
     @State private var working: String?
     static func name(_ look: String) -> LocalizedStringKey {
-        switch look { case "calm": return "Calm"; case "glass": return "Glass"; case "gallery": return "Gallery"; default: return "Cinema" }
+        switch look {
+        case "calm": return "Calm"; case "glass": return "Glass"; case "gallery": return "Gallery"
+        case "orbit": return "Orbit"; case "bigtype": return "Big type"; case "corkboard": return "Corkboard"; case "noir": return "Noir"
+        default: return "Cinema"
+        }
     }
     private static func detail(_ look: String) -> LocalizedStringKey {
         switch look {
         case "calm": return "One quiet row of named apps; the big clock after a minute"
         case "glass": return "Your wallpaper behind a frosted glass dock"
         case "gallery": return "Your photo first, with one row of apps over it"
+        case "orbit": return "Your apps as planets on an orbit, under a starry sky"
+        case "bigtype": return "App names in large type over your wallpaper"
+        case "corkboard": return "Your apps as pinned photos, shows on sticky notes"
+        case "noir": return "A detective's office: every app is a case file"
         default: return "The app in focus fills the top with its colour"
         }
     }
     private static func symbol(_ look: String) -> String {
-        switch look { case "calm": return "clock"; case "glass": return "square.stack"; case "gallery": return "photo"; default: return "sparkles.tv" }
+        switch look {
+        case "calm": return "clock"; case "glass": return "square.stack"; case "gallery": return "photo"
+        case "orbit": return "circle.circle"; case "bigtype": return "textformat.size"; case "corkboard": return "pin"; case "noir": return "magnifyingglass"
+        default: return "sparkles.tv"
+        }
     }
     private var current: String { editor.snapshot?.home?.look ?? "cinema" }
     var body: some View {
         QuietPage {
             QuietCaption(text: "How the Home screen on your TV looks. Your apps, order and wallpaper stay the same.")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                ForEach(LauncherHome.looks, id: \.self) { look in
+                ForEach(editor.snapshot?.home?.lookChoices ?? LauncherHome.looks, id: \.self) { look in
                     Button { pick(look) } label: {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -714,6 +756,9 @@ struct LookView: View {
                     }.buttonStyle(.plain).disabled(working != nil || !editor.ready)
                         .accessibilityAddTraits(current == look ? .isSelected : [])
                 }
+            }
+            if let home = editor.snapshot?.home, home.supports("motion"), ["orbit", "bigtype"].contains(current) {
+                QuietCard { MotionSetting(home: home) }
             }
             if let home = editor.snapshot?.home, home.supports("keepWatchingFrost") {
                 QuietCard { FrostedGlassSetting(home: home) }

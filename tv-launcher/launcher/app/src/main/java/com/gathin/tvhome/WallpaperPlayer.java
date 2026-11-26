@@ -136,6 +136,9 @@ final class WallpaperPlayer {
         }
     }
 
+    /** The picture's view (a whole-screen look keeps it showing when the look draws over the wallpaper). */
+    View view() { return image; }
+
     /** The frosted copy of the picture on screen; null when frosted glass is off or there is no picture. */
     Bitmap frost() { return frost; }
 

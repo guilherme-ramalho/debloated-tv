@@ -187,6 +187,10 @@ final class Config {
     final boolean keepWatchingRow;
     /** Keep watching's cards as frosted glass (theme keep_watching_frost, Home 19; Look on the phone). Off: tinted glass. */
     final boolean keepWatchingFrost;
+    /** A whole-screen look instead of the grid (theme home_scene, Home 19: orbit, bigtype, corkboard, noir); "" for none. */
+    final String homeScene;
+    /** Stars twinkle and a comet passes in the looks that have a sky (theme home_motion, Home 19). On by default. */
+    final boolean homeMotion;
     /** Stock launcher whose home screen is sent back here if the firmware revives it (config.xml stock_home_redirect). */
     final String stockHomeRedirect;
     /** A Live TV window the firmware opens by itself at power-on is sent back to Home (power_on_home). */
@@ -299,7 +303,10 @@ final class Config {
                    boolean handleViewInputs, boolean tileMenu, boolean dockEvenPadding, boolean dockBand, boolean cinematicDots, boolean cinematicWhiteFocus, boolean wifiStatusColor, int cinematicScrim, int cinematicArt,
                    Map<String, Set<String>> wallpaperMoods, boolean gamepadPassthrough, boolean consumeVolumeKeys, boolean powerOnHome, boolean homeLongPressHome, boolean wifiStatusWarnings, List<String> topBarApps, boolean showGreeting, boolean headerWhite, boolean clockWallpaper, int clockWallpaperDim, boolean clockGlow, String glassStyle, boolean singleRow, boolean dockBandAll, boolean lunarDate, int lunarUtcOffset, boolean dateBelowClock, boolean vpnPill, String locale, boolean powerOnHomeAlways, boolean inputsConnectedOnly,
                    int openOnStartNetworkWait, boolean openOnStartOnWake, boolean iconOnlyVpn, String clockFormat, boolean backOpensClock, boolean glowSnap,
-                   boolean correctPrehandledVolumeKeys, JSONObject weather, boolean keepWatchingRow, boolean keepWatchingFrost) {
+                   boolean correctPrehandledVolumeKeys, JSONObject weather, boolean keepWatchingRow, boolean keepWatchingFrost,
+                   String homeScene, boolean homeMotion) {
+        this.homeScene = SceneHost.known(homeScene) ? homeScene : "";
+        this.homeMotion = homeMotion;
         this.weather = weather;
         this.keepWatchingRow = keepWatchingRow;
         this.keepWatchingFrost = keepWatchingFrost;
@@ -727,7 +734,9 @@ final class Config {
                 json != null && bool(json, "correct_prehandled_volume_keys", false),
                 json == null ? null : json.optJSONObject("weather"),
                 json != null && bool(json, "keep_watching_row", false),
-                json != null && bool(json, "keep_watching_frost", false));
+                json != null && bool(json, "keep_watching_frost", false),
+                json == null ? "" : json.optString("home_scene", ""),
+                json == null || bool(json, "home_motion", true));
     }
 
     /**

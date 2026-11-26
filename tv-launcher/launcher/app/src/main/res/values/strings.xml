@@ -176,4 +176,12 @@
     <string name="watch_list_subtitle">From your TV\'s Continue watching list, newest first</string>
     <string name="watch_hint">OK: resume  ·  Hold OK: remove</string>
     <string name="watch_empty">Nothing to keep watching yet</string>
+    <!-- Noir look (Home 19): flavour text of the case-file Home. -->
+    <string name="noir_case">CASE NO. %1$s</string>
+    <string name="noir_title">THE %1$s\nAFFAIR</string>
+    <string name="noir_quote">“They walked into my living room asking for %1$s. I knew it’d be a long night.”</string>
+    <string name="noir_open_cases">OPEN CASES</string>
+    <string name="noir_to_solve">%1$d min to solve</string>
+    <string name="noir_stamp">OPEN</string>
+    <string name="noir_file">CASE %1$s</string>
 </resources>

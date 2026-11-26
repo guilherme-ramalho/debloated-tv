@@ -204,6 +204,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private GameDay gameDay;
     /** keep_watching_row (Home 17): Keep watching above the dock; null when the key is off. */
     private KeepWatchingRow watchRow;
+    /** home_scene (Home 19): a whole-screen look over Home instead of the grid; null for the grid. */
+    private SceneHost scene;
     private View raceBar;
     private LinearLayout racePager;
     private long rotationStart;
@@ -579,7 +581,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         raceBar = findViewById(R.id.raceBar);
         racePager = findViewById(R.id.racePager);
         gameDay = GameDay.create(this, cfg.gameDay, handler, this::updatePanel);
-        if (cfg.keepWatchingRow && findViewById(R.id.watchRow) != null) {
+        if (cfg.keepWatchingRow && cfg.homeScene.isEmpty() && findViewById(R.id.watchRow) != null) {
             // A card in focus: the dock's glass and name shelf step aside, as for the App library pill.
             // keep_watching_frost: the cards show the wallpaper's small blurred copy (made once per picture).
             watchRow = new KeepWatchingRow(this, findViewById(R.id.watchRow), findViewById(R.id.watchCards),
@@ -708,6 +710,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         Order savedOrder = Order.load(Order.file(this));
         adapter.setSavedOrder(Order.ranks(savedOrder, dockApps), Order.docked(savedOrder, dockApps));
         grid.setAdapter(adapter);
+        if (!cfg.homeScene.isEmpty()) startScene(cfg);
 
         // tvOS layout: push the dock row towards the bottom of the screen, leaving room for
         // rows_below_dock grid rows under it; the rest of the grid stays below until you press Down.
@@ -1125,6 +1128,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         restartIdleClock();
         promptsPaused = false;
+        if (scene != null) scene.start();
         if (watchRow != null) watchRow.refresh();   // read only now: Home came back, so what was watched may have changed
         if (grid.getAdapter() == null) grid.setAdapter(adapter);   // dropped by onTrimMemory
         switch (tileRefresh.onResume(packagesChangedSinceRebuild())) {
@@ -1338,6 +1342,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         root.removeCallbacks(showIdleClock);
         endReorder();   // Home or another app while reordering keeps the order so far
         wallpaperPlayer.stop();
+        if (scene != null) scene.stop();
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();
@@ -1411,6 +1416,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cancelHoldOk();
         if (gameDay != null) gameDay.shutdown();
         if (watchRow != null) watchRow.shutdown();
+        if (scene != null) scene.close();
         unregisterReceiver(packageReceiver);
         if (openOnStartOnWake) unregisterReceiver(wakeReceiver);
         wallpaperPlayer.close();
@@ -1461,6 +1467,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (resumed && event.getKeyCode() >= 1000 && RemoteKeys.handle(this, event, homeAppKeys.get(event.getKeyCode()),
                 homeHoldAppKeys.get(event.getKeyCode()))) return true;
         if (handleSettingsKey(event)) return true;
+        if (scene != null && openPopup == null && scene.dispatch(event)) return true;
         if (holdOk(event)) return true;
         if (tileMenuEnabled && !reordering && openPopup == null && cardPrompt == null
                 && event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
@@ -1932,6 +1939,35 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 || !glassCardRect.equals(r)) {
             onTileFocused(pos, card);
         }
+    }
+
+    // ---- whole-screen looks (home_scene) ----------------------------------------------------------------
+
+    /** Puts the look over Home; it follows the grid's apps as they load and change. */
+    private void startScene(Config cfg) {
+        View keep = SceneHost.BIG_TYPE.equals(cfg.homeScene) ? wallpaperPlayer.view() : null;
+        scene = new SceneHost(this, root, keep, cfg.homeScene, cfg.homeMotion && animations && !reducedMotion,
+                cfg.keepWatchingRow, cfg.clockFormat, new HomeScene.Host() {
+            @Override public void openApp(AppAdapter.Entry app) { adapter.open(app); }
+            @Override public void openShow(KeepWatching.Entry show) { KeepWatchingRow.resume(MainActivity.this, show); }
+            @Override public void openLibrary() { onLibraryRequested(); }
+        });
+        adapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+            @Override public void onChanged() { refreshScene(); }
+            @Override public void onItemRangeChanged(int start, int count) { refreshScene(); }
+            @Override public void onItemRangeInserted(int start, int count) { refreshScene(); }
+            @Override public void onItemRangeRemoved(int start, int count) { refreshScene(); }
+            @Override public void onItemRangeMoved(int from, int to, int count) { refreshScene(); }
+        });
+        refreshScene();
+    }
+
+    private final Runnable sceneApps = () -> { if (scene != null) scene.setApps(adapter.sceneEntries(), adapter); };
+
+    /** Several changes in a row (a reload) become one new list for the look. */
+    private void refreshScene() {
+        root.removeCallbacks(sceneApps);
+        root.post(sceneApps);
     }
 
     // ---- top shelf -------------------------------------------------------------------------------

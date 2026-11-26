@@ -92,4 +92,12 @@
     <string name="watch_list_subtitle">Aus der Weiterschauen-Liste deines Fernsehers, neueste zuerst</string>
     <string name="watch_hint">OK: fortsetzen  ·  OK halten: entfernen</string>
     <string name="watch_empty">Noch nichts zum Weiterschauen</string>
+    <!-- Noir look (Home 19): flavour text of the case-file Home. -->
+    <string name="noir_case">FALL NR. %1$s</string>
+    <string name="noir_title">DER FALL\n%1$s</string>
+    <string name="noir_quote">„Sie kamen in mein Wohnzimmer und wollten %1$s. Ich wusste, es wird eine lange Nacht.“</string>
+    <string name="noir_open_cases">OFFENE FÄLLE</string>
+    <string name="noir_to_solve">noch %1$d Min.</string>
+    <string name="noir_stamp">OFFEN</string>
+    <string name="noir_file">FALL %1$s</string>
 </resources>

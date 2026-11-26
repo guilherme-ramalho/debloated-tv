@@ -509,6 +509,40 @@
         }
       }
     },
+    "A detective's office: every app is a case file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Detektivbüro: Jede App ist eine Fallakte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La oficina de un detective: cada app es un expediente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un bureau de détective : chaque app est un dossier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ufficio di un detective: ogni app è un fascicolo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um escritório de detetive: cada app é um caso"
+          }
+        }
+      }
+    },
     "A different build of this Home screen is already on the TV, signed with another key. Uninstall it on the TV first, then try again." : {
       "localizations" : {
         "de" : {
@@ -1633,6 +1667,40 @@
         }
       }
     },
+    "App names in large type over your wallpaper" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Namen in großer Schrift über deinem Hintergrund"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombres de apps en letra grande sobre tu fondo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les noms des apps en grand sur votre fond d’écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomi delle app a caratteri grandi sopra il tuo sfondo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomes dos apps em letras grandes sobre seu papel de parede"
+          }
+        }
+      }
+    },
     "Apple Intelligence doesn't understand this language yet." : {
       "localizations" : {
         "de" : {
@@ -2550,6 +2618,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Antes de editar · %@"
+          }
+        }
+      }
+    },
+    "Big type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Großschrift"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letra grande"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gros titres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caratteri grandi"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letras grandes"
           }
         }
       }
@@ -4429,6 +4531,40 @@
         }
       }
     },
+    "Corkboard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinnwand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corcho"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tableau en liège"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bacheca"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mural de cortiça"
+          }
+        }
+      }
+    },
     "Could not connect to the paired TV. Check Wi-Fi, TV power, and Local Network access." : {
       "localizations" : {
         "de" : {
@@ -5761,6 +5897,40 @@
         }
       }
     },
+    "From Cinema to Noir" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Kino bis Noir"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Cine a Noir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Cinéma à Noir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da Cinema a Noir"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Cinema a Noir"
+          }
+        }
+      }
+    },
     "From the list's testers" : {
       "localizations" : {
         "de" : {
@@ -6623,6 +6793,40 @@
         }
       }
     },
+    "Motion" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewegung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movimiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movimento"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movimento"
+          }
+        }
+      }
+    },
     "No list for this TV yet." : {
       "localizations" : {
         "de" : {
@@ -6755,6 +6959,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ninguém escolheu Permitir na TV a tempo. Tente de novo."
+          }
+        }
+      }
+    },
+    "Noir" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noir"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noir"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noir"
           }
         }
       }
@@ -7095,6 +7333,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir o menu de entradas da TV"
+          }
+        }
+      }
+    },
+    "Orbit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orbit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Órbita"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orbite"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orbita"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Órbita"
           }
         }
       }
@@ -22461,6 +22733,40 @@
         }
       }
     },
+    "Twinkling stars and a passing comet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funkelnde Sterne und ab und zu ein Komet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estrellas que titilan y un cometa de vez en cuando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des étoiles qui scintillent et une comète de temps en temps"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle che brillano e ogni tanto una cometa"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estrelas piscando e um cometa de vez em quando"
+          }
+        }
+      }
+    },
     "Type on TV" : {
       "localizations" : {
         "de" : {
@@ -24097,6 +24403,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No final, você desliga a depuração de novo."
+          }
+        }
+      }
+    },
+    "Your apps as pinned photos, shows on sticky notes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Apps als angepinnte Fotos, Sendungen auf Haftnotizen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus apps como fotos con chinchetas y lo que ves en notas adhesivas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos apps en photos punaisées, vos séries sur des post-it"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue app come foto appuntate, le serie su foglietti adesivi"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus apps como fotos presas no mural, séries em post-its"
+          }
+        }
+      }
+    },
+    "Your apps as planets on an orbit, under a starry sky" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Apps als Planeten auf einer Umlaufbahn unter Sternenhimmel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus apps como planetas en órbita, bajo un cielo estrellado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos apps en planètes sur une orbite, sous un ciel étoilé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue app come pianeti in orbita, sotto un cielo stellato"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus apps como planetas em órbita, sob um céu estrelado"
           }
         }
       }

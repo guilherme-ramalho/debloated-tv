@@ -200,8 +200,12 @@ public struct LauncherHome: Codable, Equatable {
     public var weatherAuto: Bool?
     public var weatherPlace: String?
     public var locationAllowed: Bool?
-    /// cinema, calm, glass or gallery (launcher HomeLooks).
+    /// cinema, calm, glass or gallery (launcher HomeLooks); Home 19 adds orbit, bigtype, corkboard and noir.
     public var look: String?
+    /// The looks this Home offers (Home 19+); older Homes send none and offer the first four.
+    public var looks: [String]?
+    /// The stars and comet of the looks with a sky (Home 19, feature "motion", config home_motion).
+    public var motion: Bool?
     /// Keep watching above the dock on TV Home (Home 17, feature "keepWatchingRow").
     public var keepWatchingRow: Bool?
     /// Keep watching's cards as frosted glass instead of tinted (Home 19, feature "keepWatchingFrost").
@@ -209,6 +213,10 @@ public struct LauncherHome: Codable, Equatable {
     /// The launcher's versionCode (1.1+). Missing means a build older than the update check (LauncherVersion).
     public var version: Int?
     public static let looks = ["cinema", "calm", "glass", "gallery"]
+    /// Every look this app can name, in the order the Look screen shows them.
+    public static let knownLooks = looks + ["orbit", "bigtype", "corkboard", "noir"]
+    /// The looks to offer: the ones this Home lists that the app knows, or the first four for older Homes.
+    public var lookChoices: [String] { looks.map { list in Self.knownLooks.filter(list.contains) } ?? Self.looks }
     public func supports(_ feature: String) -> Bool { features?.contains(feature) ?? false }
 }
 
@@ -258,7 +266,8 @@ public struct LauncherSnapshot: Codable {
     public let home: LauncherHome?
     public func validate() throws {
         try layout.validate()
-        if let home { guard (home.weatherPlace?.count ?? 0) <= 60, (home.features?.count ?? 0) <= 32, home.look.map({ LauncherHome.looks.contains($0) }) ?? true else { throw RemoteFailure.message(String(localized: "Invalid TV editor response")) } }
+        if let home { guard (home.weatherPlace?.count ?? 0) <= 60, (home.features?.count ?? 0) <= 32, home.look.map({ LauncherHome.knownLooks.contains($0) }) ?? true,
+                            (home.looks?.count ?? 0) <= 32 else { throw RemoteFailure.message(String(localized: "Invalid TV editor response")) } }
         guard revision.count <= 120, apps.count <= 200, inputs.count <= 40, (wallpaperJPEG?.count ?? 0) <= 1_000_000,
               apps.allSatisfy({ RemoteApp.validPackage($0.id) && $0.name.count <= 120 && $0.launchURL.utf8.count <= 2048 }),
               inputs.allSatisfy({ $0.id.utf8.count <= 512 && $0.name.count <= 120 && $0.launchURL.utf8.count <= 2048 }) else { throw RemoteFailure.message(String(localized: "Invalid TV editor response")) }

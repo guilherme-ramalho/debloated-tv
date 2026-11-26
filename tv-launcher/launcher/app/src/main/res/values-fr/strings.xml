@@ -116,4 +116,12 @@
     <string name="watch_list_subtitle">Depuis la liste Reprendre de votre TV, les plus récents en premier</string>
     <string name="watch_hint">OK : reprendre  ·  OK maintenu : retirer</string>
     <string name="watch_empty">Rien à reprendre pour le moment</string>
+    <!-- Noir look (Home 19): flavour text of the case-file Home. -->
+    <string name="noir_case">AFFAIRE N° %1$s</string>
+    <string name="noir_title">L’AFFAIRE\n%1$s</string>
+    <string name="noir_quote">« On est entré dans mon salon en demandant %1$s. Je savais que la nuit serait longue. »</string>
+    <string name="noir_open_cases">AFFAIRES EN COURS</string>
+    <string name="noir_to_solve">%1$d min pour résoudre</string>
+    <string name="noir_stamp">OUVERT</string>
+    <string name="noir_file">DOSSIER %1$s</string>
 </resources>

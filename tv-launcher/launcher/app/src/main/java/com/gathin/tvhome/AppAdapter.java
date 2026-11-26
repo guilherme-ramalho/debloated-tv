@@ -660,6 +660,22 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return DockSlots.focusable(position, docked, emptySlots);
     }
 
+    /** Home's apps in Home's order for a whole-screen look (home_scene): apps and Home settings, no empty slots. */
+    List<Entry> sceneEntries() {
+        List<Entry> out = new ArrayList<>();
+        for (Entry e : items) if (e.kind == Entry.APP || e.kind == Entry.HOME_SETTINGS) out.add(e);
+        return out;
+    }
+
+    /** Opens an app the way its tile does (launch_actions, leanback intent). */
+    void open(Entry e) { launch(e); }
+
+    /** The app's colour, as the ambient glow takes it. */
+    int ambientColor(Entry e) {
+        if (e.ambient == 0) e.ambient = uniformTiles && e.banner == null ? dominantColor(e.icon) : vividColor(e.banner != null ? e.banner : e.icon);
+        return e.ambient;
+    }
+
     String labelAt(int position) {
         return position >= 0 && position < items.size() ? items.get(position).label : "";
     }

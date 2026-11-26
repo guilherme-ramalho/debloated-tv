@@ -1,0 +1,335 @@
+package com.gathin.tvhome;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.animation.DecelerateInterpolator;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * A whole-screen Home look (home_scene, Home 19: Orbit, Big type, Corkboard, Noir), drawn in one view instead of the
+ * grid. It shows Home's apps in Home's order and, when Keep watching is on, up to three shows. Nothing moves unless a
+ * key moves the focus (a 240 ms glide); the stars and comet some looks have are a separate layer ({@link StarLayer}).
+ */
+abstract class HomeScene extends View {
+    /** What the scene asks Home to do. */
+    interface Host {
+        void openApp(AppAdapter.Entry app);
+        void openShow(KeepWatching.Entry show);
+        void openLibrary();
+    }
+
+    /** One app as a scene draws it: the tile's entry, its colour and a small square picture of its icon. */
+    static final class App {
+        final AppAdapter.Entry entry;   // null for "All apps"
+        final String label;
+        final int color;
+        final Bitmap picture;
+
+        App(AppAdapter.Entry entry, String label, int color, Bitmap picture) {
+            this.entry = entry; this.label = label; this.color = color; this.picture = picture;
+        }
+    }
+
+    protected final float dp;
+    protected final Host host;
+    protected List<App> apps = Collections.emptyList();
+    protected List<KeepWatching.Entry> shows = Collections.emptyList();
+    /** The focused app; [pos] glides towards it, so the drawing can sit between two apps while it moves. */
+    protected int focus;
+    protected float pos;
+    /** The shows' panel has the focus (Down from the apps, where the look has one). */
+    protected boolean showsFocused;
+    protected int showFocus;
+    /** The app that had the focus before the last move, and how far the move has got (0..1), for looks that grow
+     *  the focused app instead of sliding a strip. */
+    protected int previous;
+    protected float progress = 1f;
+    protected String time = "", amPm = "", weekday = "", date = "";
+    private ValueAnimator glide;
+
+    HomeScene(Context context, Host host) {
+        super(context);
+        this.host = host;
+        dp = context.getResources().getDisplayMetrics().density;
+        setFocusable(true);
+        setFocusableInTouchMode(true);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+    }
+
+    void setApps(List<App> list) {
+        String focusedPkg = focus < apps.size() && apps.get(focus).entry != null ? apps.get(focus).entry.pkg : null;
+        apps = new ArrayList<>(list);
+        focus = 0;
+        for (int i = 0; i < apps.size(); i++) {
+            if (apps.get(i).entry != null && apps.get(i).entry.pkg.equals(focusedPkg)) { focus = i; break; }
+        }
+        pos = focus;
+        announce();
+        invalidate();
+    }
+
+    void setShows(List<KeepWatching.Entry> list) {
+        shows = list.size() > 3 ? new ArrayList<>(list.subList(0, 3)) : new ArrayList<>(list);
+        if (shows.isEmpty()) showsFocused = false;
+        showFocus = Math.min(showFocus, Math.max(0, shows.size() - 1));
+        invalidate();
+    }
+
+    void setClock(String time, String amPm, String weekday, String date) {
+        if (time.equals(this.time) && amPm.equals(this.amPm) && date.equals(this.date)) return;
+        this.time = time; this.amPm = amPm; this.weekday = weekday; this.date = date;
+        invalidate();
+    }
+
+    /** True when the look lists its apps top to bottom (Up and Down move), false for side to side. */
+    protected boolean vertical() { return false; }
+
+    /** True when the look wraps around (the orbit has no ends). */
+    protected boolean loops() { return false; }
+
+    /** Where the shows' panel sits from the apps: the key that reaches it (0: the look shows none to focus). */
+    protected int showsKey() { return 0; }
+
+    /** The shows are listed top to bottom (Up and Down move between them); false: one at a time, Left and Right. */
+    protected boolean showsVertical() { return false; }
+
+    /** Apps in a grid of this many columns (Up and Down move a row); 0 for a single line. */
+    protected int columns() { return 0; }
+
+    /** From the apps, whether [code] goes to the shows (the look's key, and for a grid only from its last column). */
+    protected boolean towardShows(int code) {
+        if (code != showsKey()) return false;
+        int c = columns();
+        return c <= 0 || code != KeyEvent.KEYCODE_DPAD_RIGHT || focus % c == c - 1 || focus == apps.size() - 1;
+    }
+
+    /** Home's keys while the look is on screen. True when the scene used the key. */
+    boolean dispatch(KeyEvent event) {
+        int code = event.getKeyCode();
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        boolean arrow = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
+                || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT;
+        int prev = vertical() ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_LEFT;
+        int next = vertical() ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_RIGHT;
+        boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
+        int toShows = showsKey();
+        int back = toShows == KeyEvent.KEYCODE_DPAD_DOWN ? KeyEvent.KEYCODE_DPAD_UP
+                : toShows == KeyEvent.KEYCODE_DPAD_UP ? KeyEvent.KEYCODE_DPAD_DOWN
+                : toShows == KeyEvent.KEYCODE_DPAD_RIGHT ? KeyEvent.KEYCODE_DPAD_LEFT : 0;
+        if (showsFocused) {
+            int sPrev = showsVertical() ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_LEFT;
+            int sNext = showsVertical() ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_RIGHT;
+            if (code == sPrev || code == sNext) {
+                if (down) {
+                    int to = showFocus + (code == sNext ? 1 : -1);
+                    if (to >= 0 && to < shows.size()) { showFocus = to; announce(); invalidate(); }
+                    else if (code == back) leaveShows();
+                }
+                return true;
+            }
+            if (code == back) { if (down) leaveShows(); return true; }
+            if (ok) {
+                if (!down && !event.isCanceled() && showFocus < shows.size()) host.openShow(shows.get(showFocus));
+                return true;
+            }
+            return arrow;
+        }
+        if (toShows != 0 && towardShows(code) && !shows.isEmpty()) {
+            if (down) { showsFocused = true; showFocus = 0; announce(); invalidate(); }
+            return true;
+        }
+        int columns = columns();
+        if (columns > 0 && (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN)) {
+            if (down) {
+                int to = focus + (code == KeyEvent.KEYCODE_DPAD_DOWN ? columns : -columns);
+                // Down from a row above a short last row lands on its last app.
+                if (to >= apps.size() && focus / columns < (apps.size() - 1) / columns) to = apps.size() - 1;
+                if (to >= 0 && to < apps.size()) move(to - focus);
+            }
+            return true;
+        }
+        if (code == prev || code == next) {
+            if (down && !apps.isEmpty()) move(code == next ? 1 : -1);
+            return true;
+        }
+        if (ok) {
+            if (!down && !event.isCanceled() && focus < apps.size()) {
+                App app = apps.get(focus);
+                if (app.entry == null) host.openLibrary(); else host.openApp(app.entry);
+            }
+            return true;
+        }
+        // The other arrows have nowhere to go: keep them from waking the hidden grid behind the look.
+        return arrow;
+    }
+
+    private void leaveShows() {
+        showsFocused = false;
+        announce();
+        invalidate();
+    }
+
+    private void move(int step) {
+        int n = apps.size();
+        int to = focus + step;
+        if (loops()) {
+            to = (to % n + n) % n;
+        } else if (to < 0 || to >= n) {
+            return;
+        }
+        // The glide follows the short way round a looping look: pos keeps counting past the ends.
+        float target = loops() ? pos + step : to;
+        previous = focus;
+        focus = to;
+        announce();
+        if (glide != null) glide.cancel();
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            pos = target;
+            progress = 1f;
+            normalise();
+            invalidate();
+            return;
+        }
+        glide = ValueAnimator.ofFloat(pos, target);
+        glide.setDuration(240);
+        glide.setInterpolator(new DecelerateInterpolator(1.6f));
+        glide.addUpdateListener(a -> { pos = (float) a.getAnimatedValue(); progress = a.getAnimatedFraction(); invalidate(); });
+        glide.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator animation) { normalise(); invalidate(); }
+        });
+        glide.start();
+    }
+
+    /** Brings a looping look's position back into 0..n so it never drifts far. */
+    private void normalise() {
+        if (!loops() || apps.isEmpty()) return;
+        int n = apps.size();
+        pos = ((pos % n) + n) % n;
+    }
+
+    /** What TalkBack says: the focused app or show. */
+    private void announce() {
+        String text;
+        if (showsFocused && showFocus < shows.size()) {
+            KeepWatching.Entry s = shows.get(showFocus);
+            text = s.title + ", " + KeepWatchingRow.detail(getContext(), s);
+        } else {
+            text = focus < apps.size() ? apps.get(focus).label : "";
+        }
+        setContentDescription(text);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (glide != null) glide.cancel();
+    }
+
+    // ---- drawing helpers ------------------------------------------------------------------------------------
+
+    /** The look's mock-up was drawn at 1280×720: this many pixels for one of its pixels. */
+    protected float u() { return getWidth() / 1280f; }
+
+    protected static Paint text(int color, float size, Typeface face) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        p.setColor(color);
+        p.setTextSize(size);
+        if (face != null) p.setTypeface(face);
+        return p;
+    }
+
+    /** Shortens [value] with an ellipsis until it fits [width]. */
+    protected static String fit(String value, Paint paint, float width) {
+        if (value == null) return "";
+        if (paint.measureText(value) <= width) return value;
+        String s = value;
+        while (s.length() > 1 && paint.measureText(s + "…") > width) s = s.substring(0, s.length() - 1);
+        return s.trim() + "…";
+    }
+
+    protected static Typeface face(Context ctx, int fontString, int style) {
+        try {
+            return Typeface.create(UiFont.get(ctx, fontString), style);
+        } catch (Exception e) {
+            return Typeface.defaultFromStyle(style);
+        }
+    }
+
+    /** A system family (serif, casual, serif-monospace…); the default face where a TV lacks it. */
+    protected static Typeface family(String name, int style) {
+        return Typeface.create(name, style);
+    }
+
+    /** The minutes-left line of a show, as the row shows it. */
+    protected String detail(KeepWatching.Entry show) {
+        return KeepWatchingRow.detail(getContext(), show);
+    }
+
+    /** The app a show belongs to, by name. */
+    protected String appName(KeepWatching.Entry show) {
+        return KeepWatchingRow.appName(getContext(), show.pkg);
+    }
+
+    @Override
+    protected abstract void onDraw(Canvas canvas);
+
+    /** The banner's background: the colour most of its corners and its top middle share (a frame line loses). */
+    private static int edgeColour(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] samples = {b.getPixel(Math.min(2, w - 1), Math.min(2, h - 1)), b.getPixel(Math.max(0, w - 3), Math.min(2, h - 1)),
+                b.getPixel(w / 2, Math.min(2, h - 1)), b.getPixel(Math.min(2, w - 1), Math.max(0, h - 3)),
+                b.getPixel(Math.max(0, w - 3), Math.max(0, h - 3))};
+        int best = samples[0], bestCount = 0;
+        for (int a : samples) {
+            int count = 0;
+            for (int c : samples) if (close(a, c)) count++;
+            if (count > bestCount) { best = a; bestCount = count; }
+        }
+        return best;
+    }
+
+    private static boolean close(int a, int b) {
+        return Math.abs(((a >> 16) & 0xFF) - ((b >> 16) & 0xFF)) + Math.abs(((a >> 8) & 0xFF) - ((b >> 8) & 0xFF))
+                + Math.abs((a & 0xFF) - (b & 0xFF)) < 48;
+    }
+
+    /** A square picture of the app's icon (or banner) for scenes to draw, made once per app list. */
+    static Bitmap picture(Drawable icon, int sizePx) {
+        if (icon == null || sizePx <= 0) return null;
+        try {
+            Drawable d = icon.getConstantState() != null ? icon.getConstantState().newDrawable().mutate() : icon;
+            Bitmap b = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            int w = d.getIntrinsicWidth(), h = d.getIntrinsicHeight();
+            if (w > 0 && h > 0 && Math.abs(w - h) > Math.min(w, h) / 8) {
+                // A banner: its whole width across the middle of the square (a circle crops the corners), on the
+                // colour of its own edge so it reads as one disc.
+                Bitmap strip = Bitmap.createBitmap(Math.max(1, w), Math.max(1, h), Bitmap.Config.ARGB_8888);
+                d.setBounds(0, 0, w, h);
+                d.draw(new Canvas(strip));
+                c.drawColor(edgeColour(strip) | 0xFF000000);
+                float fitW = sizePx * 0.86f, scale = fitW / w;
+                int dh = Math.round(h * scale);
+                c.drawBitmap(strip, null, new android.graphics.Rect(Math.round((sizePx - fitW) / 2), (sizePx - dh) / 2,
+                        Math.round((sizePx + fitW) / 2), (sizePx + dh) / 2), new Paint(Paint.FILTER_BITMAP_FLAG));
+                strip.recycle();
+            } else {
+                d.setBounds(0, 0, sizePx, sizePx);
+                d.draw(c);
+            }
+            return b;
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
+    }
+}
