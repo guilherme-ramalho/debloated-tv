@@ -57,6 +57,16 @@ abstract class HomeScene extends View {
     protected int previous;
     protected float progress = 1f;
     protected String time = "", amPm = "", weekday = "", date = "";
+    /** The clock-side weather line and its icon (Home's HomeWeather), or null while the weather is off. */
+    protected String weather;
+    protected Drawable weatherIcon;
+    /** Keep watching's posters, by show id, as they arrive. */
+    protected final java.util.Map<Long, Bitmap> posters = new java.util.HashMap<>();
+    private final Paint posterPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final android.graphics.Matrix posterMatrix = new android.graphics.Matrix();
+    private final Paint posterTile = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint posterTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint posterBar = new Paint(Paint.ANTI_ALIAS_FLAG);
     private ValueAnimator glide;
 
     HomeScene(Context context, Host host) {
@@ -85,6 +95,69 @@ abstract class HomeScene extends View {
         if (shows.isEmpty()) showsFocused = false;
         showFocus = Math.min(showFocus, Math.max(0, shows.size() - 1));
         invalidate();
+    }
+
+    void setWeather(String line, Drawable icon) {
+        weather = line;
+        weatherIcon = icon == null ? null : icon.mutate();
+        invalidate();
+    }
+
+    void setPoster(long id, Bitmap poster) {
+        posters.put(id, poster);
+        invalidate();
+    }
+
+    /** How wide drawWeather draws at this paint's size; 0 while there is no weather. */
+    protected float weatherWidth(Paint paint) {
+        if (weather == null) return 0;
+        float size = paint.getTextSize();
+        return (weatherIcon != null ? size * 1.7f : 0) + paint.measureText(weather);
+    }
+
+    /** The weather icon then the line, starting at [x] (or ending there for right-aligned text); returns its width. */
+    protected float drawWeather(Canvas canvas, float x, float baseline, Paint paint) {
+        if (weather == null) return 0;
+        float size = paint.getTextSize();
+        float iconSize = weatherIcon != null ? size * 1.25f : 0, gap = weatherIcon != null ? size * 0.45f : 0;
+        float textW = paint.measureText(weather), total = iconSize + gap + textW;
+        Paint.Align align = paint.getTextAlign();
+        float left = align == Paint.Align.CENTER ? x - total / 2 : align == Paint.Align.RIGHT ? x - total : x;
+        if (weatherIcon != null) {
+            int top = Math.round(baseline - size * 0.95f);
+            weatherIcon.setBounds(Math.round(left), top, Math.round(left + iconSize), Math.round(top + iconSize));
+            weatherIcon.setTint(paint.getColor());
+            weatherIcon.setAlpha(paint.getAlpha());
+            weatherIcon.draw(canvas);
+        }
+        Paint.Align saved = align;
+        paint.setTextAlign(Paint.Align.LEFT);
+        canvas.drawText(weather, left + iconSize + gap, baseline, paint);
+        paint.setTextAlign(saved);
+        return total;
+    }
+
+    /** A show's poster cropped to [w]×[h] with rounded corners and its progress along the foot. */
+    protected void drawPoster(Canvas canvas, KeepWatching.Entry show, float x, float y, float w, float h, float radius) {
+        Bitmap b = posters.get(show.id);
+        posterTile.setColor(0xFF2A3554);
+        canvas.drawRoundRect(x, y, x + w, y + h, radius, radius, posterTile);
+        if (b != null && !b.isRecycled()) {
+            android.graphics.BitmapShader shader = new android.graphics.BitmapShader(b, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+            float scale = Math.max(w / b.getWidth(), h / b.getHeight());
+            posterMatrix.setScale(scale, scale);
+            posterMatrix.postTranslate(x + (w - b.getWidth() * scale) / 2, y + (h - b.getHeight() * scale) / 2);
+            shader.setLocalMatrix(posterMatrix);
+            posterPaint.setShader(shader);
+            canvas.drawRoundRect(x, y, x + w, y + h, radius, radius, posterPaint);
+            posterPaint.setShader(null);
+        }
+        float barH = Math.max(2f, h * 0.045f);
+        posterTrack.setColor(0x59FFFFFF);
+        posterBar.setColor(0xFFFFFFFF);
+        canvas.drawRect(x + radius * 0.6f, y + h - barH * 2.2f, x + w - radius * 0.6f, y + h - barH * 1.2f, posterTrack);
+        canvas.drawRect(x + radius * 0.6f, y + h - barH * 2.2f, x + radius * 0.6f + (w - radius * 1.2f) * KeepWatching.progress(show) / 1000f,
+                y + h - barH * 1.2f, posterBar);
     }
 
     void setClock(String time, String amPm, String weekday, String date) {
@@ -331,7 +404,9 @@ abstract class HomeScene extends View {
             }
             if (icon != null && icon.getIntrinsicWidth() >= 48) {
                 Bitmap full = picture(icon, sizePx);
-                if (full != null && opaqueCorners(full)) { b.recycle(); return full; }
+                // A square icon, or a rounded square whose edges reach the sides: the circle sits inside it, so its
+                // rounded corners fall outside and it fills the disc.
+                if (full != null && (opaqueCorners(full) || opaqueSides(full))) { b.recycle(); return full; }
                 if (full != null) {
                     // Transparent edges: the icon's own colour behind it, the icon at 76%.
                     c.drawColor(dominant(full));
@@ -357,6 +432,12 @@ abstract class HomeScene extends View {
         } catch (Exception | OutOfMemoryError e) {
             return null;
         }
+    }
+
+    private static boolean opaqueSides(Bitmap b) {
+        int w = b.getWidth() - 1, h = b.getHeight() - 1, m = Math.max(1, w / 25);
+        return (b.getPixel(w / 2, m) >>> 24) > 0xF0 && (b.getPixel(w / 2, h - m) >>> 24) > 0xF0
+                && (b.getPixel(m, h / 2) >>> 24) > 0xF0 && (b.getPixel(w - m, h / 2) >>> 24) > 0xF0;
     }
 
     private static boolean opaqueCorners(Bitmap b) {

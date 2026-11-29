@@ -17,7 +17,8 @@ import java.util.Random;
  */
 final class StarLayer extends View {
     private static final long TWINKLE_FRAME_MS = 83, COMET_FRAME_MS = 33;
-    private static final long COMET_EVERY_MS = 14_000, COMET_MS = 2_000;
+    /** A comet every 9 s (his ask, 29 Nov: a bit more often), each from its own place and angle. */
+    private static final long COMET_EVERY_MS = 9_000, COMET_MS = 2_000;
 
     private final float[] x, y, r, period, phase;
     private final float top, bottom, left;
@@ -75,16 +76,26 @@ final class StarLayer extends View {
         if (running && motion) postInvalidateDelayed(cometStart >= 0 ? COMET_FRAME_MS : TWINKLE_FRAME_MS);
     }
 
-    /** A bright streak from the top right towards the bottom left, 2 s in every 14. */
+    /**
+     * A bright streak across the sky, 2 s in every 9. Each one starts somewhere else along the top or a side, at its own
+     * angle and length, most from the right, some from the left (the comet's number seeds it, so it is the same on
+     * every frame of its flight).
+     */
     private void drawComet(Canvas canvas, long now, float w, float h) {
         long t = now % COMET_EVERY_MS;
         if (t >= COMET_MS) { cometStart = -1; return; }
         cometStart = now - t;
+        Random r = new Random(now / COMET_EVERY_MS * 7919L);
+        boolean fromRight = r.nextFloat() < 0.7f;
+        float startX = (0.35f + r.nextFloat() * 0.7f) * w, startY = (-0.08f + r.nextFloat() * 0.3f) * h;
+        double angle = Math.toRadians(14 + r.nextFloat() * 22);   // below the horizon, 14° to 36°
+        float travel = (0.75f + r.nextFloat() * 0.5f) * w;
+        float length = (150 + r.nextFloat() * 120) * w / 1280f;
+        float dir = fromRight ? -1 : 1;
+        if (!fromRight) startX = w - startX;
         float f = t / (float) COMET_MS;
-        float length = 220 * w / 1280f;
-        float sx = w * 0.98f - f * w * 1.17f, sy = -0.05f * h + f * h * 0.92f;
-        double angle = Math.toRadians(-24);
-        float ex = sx + (float) (Math.cos(angle) * length), ey = sy + (float) (Math.sin(-angle) * -length);
+        float sx = startX + dir * (float) Math.cos(angle) * travel * f, sy = startY + (float) Math.sin(angle) * travel * f;
+        float ex = sx - dir * (float) Math.cos(angle) * length, ey = sy - (float) Math.sin(angle) * length;
         float fade = f < 0.1f ? f / 0.1f : f > 0.85f ? (1 - f) / 0.15f : 1f;
         comet.setShader(new LinearGradient(sx, sy, ex, ey, 0xFFFFFFFF, 0x0096BEFF, Shader.TileMode.CLAMP));
         comet.setStrokeWidth(2.4f * dp);

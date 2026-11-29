@@ -29,7 +29,7 @@ import java.util.Locale;
 final class NoirScene extends HomeScene implements SceneHost.Backdrop {
     private static final int VISIBLE = 8;
 
-    private final Paint titleShadow;
+    private final Paint titleShadow, cardApp;
     private final Paint type, kicker, title, quote, card, cardText, cardMeta, clip, tab, tabText, folder, folderText, stamp, focusRing, hint, shadow;
     private final RectF rect = new RectF();
     private final Matrix shadeMatrix = new Matrix();
@@ -49,6 +49,7 @@ final class NoirScene extends HomeScene implements SceneHost.Backdrop {
         card = new Paint(Paint.ANTI_ALIAS_FLAG);
         cardText = text(0xFF1D1A16, 1, typewriter);
         cardMeta = text(0xFF1D1A16, 1, typewriter);
+        cardApp = text(0xB31D1A16, 1, typewriter);
         clip = new Paint(Paint.ANTI_ALIAS_FLAG);
         clip.setStyle(Paint.Style.STROKE);
         clip.setColor(0xFF8A8A8A);
@@ -140,7 +141,12 @@ final class NoirScene extends HomeScene implements SceneHost.Backdrop {
         String name = app == null ? "" : app.label;
 
         type.setTextSize(18 * u);
-        canvas.drawText((time + (amPm.isEmpty() ? "" : " " + amPm) + " · " + weekday).toUpperCase(locale), 64 * u, 64 * u, type);
+        String head = (time + (amPm.isEmpty() ? "" : " " + amPm) + " · " + weekday).toUpperCase(locale);
+        canvas.drawText(head, 64 * u, 64 * u, type);
+        if (weather != null) {
+            // The weather after the time, in the same typewriter: "17:41 · DOMINGO   ☁ 12°C".
+            drawWeather(canvas, 64 * u + type.measureText(head) + 24 * u, 64 * u, type);
+        }
 
         kicker.setTextSize(16 * u);
         canvas.drawText(getContext().getString(R.string.noir_case, String.format(locale, "%02d", focus + 1)), 64 * u, 126 * u, kicker);
@@ -203,15 +209,21 @@ final class NoirScene extends HomeScene implements SceneHost.Backdrop {
                 clip.setStrokeWidth(2 * u);
                 canvas.drawRoundRect(left + 270 * u, y - 10 * u, left + 282 * u, y + 24 * u, 6 * u, 6 * u, clip);
             }
+            // The app at the right of the title, smaller (his ask, 29 Nov); the title keeps at least 60% of the line.
             cardText.setTextSize(18 * u);
-            canvas.drawText(fit(show.title.toUpperCase(Locale.getDefault()), cardText, 268 * u), left + 16 * u, y + 28 * u, cardText);
+            cardApp.setTextSize(11 * u);
+            float line = 268 * u;
+            String app = appName(show).toUpperCase(Locale.getDefault());
+            String appShown = fit(app, cardApp, line * 0.4f);
+            float appW = cardApp.measureText(appShown);
+            canvas.drawText(fit(show.title.toUpperCase(Locale.getDefault()), cardText, line - appW - 10 * u), left + 16 * u, y + 28 * u, cardText);
+            canvas.drawText(appShown, left + 16 * u + line - appW, y + 28 * u, cardApp);
             cardMeta.setTextSize(13 * u);
             int left_ = KeepWatching.minutesLeft(show);
             String episode = KeepWatching.episodeLine(show);
             StringBuilder meta = new StringBuilder();
             if (!episode.isEmpty()) meta.append(episode);
             if (left_ > 0) meta.append(meta.length() > 0 ? " · " : "").append(getContext().getString(R.string.noir_to_solve, left_));
-            meta.append(meta.length() > 0 ? " · " : "").append(appName(show));
             canvas.drawText(fit(meta.toString(), cardMeta, 268 * u), left + 16 * u, y + 50 * u, cardMeta);
             if (f) {
                 focusRing.setColor(0xFFE9E4D8);

@@ -31,8 +31,9 @@ final class CorkboardScene extends HomeScene implements SceneHost.Backdrop {
     private static final float[] NOTE_TILT = {-4, 3, -2};
 
     private final Paint paper, shadow, photo, pin, pinShine, caption, logoText, calHead, calHeadText, calDay, calWeek, calTime,
-            noteTitle, noteMeta, focusRing, pageText;
+            noteTitle, noteMeta, focusRing, pageText, calWeather;
     private final Matrix matrix = new Matrix();
+    private final Paint tape = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
 
     CorkboardScene(Context context, Host host) {
@@ -69,6 +70,8 @@ final class CorkboardScene extends HomeScene implements SceneHost.Backdrop {
         focusRing.setStyle(Paint.Style.STROKE);
         focusRing.setColor(0xFF2B2B2B);
         pageText = text(0xCCFFF3E0, 1, hand);
+        calWeather = text(0xFF444444, 1, face(context, R.string.font_medium, Typeface.NORMAL));
+        calWeather.setTextAlign(Paint.Align.CENTER);
         pageText.setTextAlign(Paint.Align.CENTER);
     }
 
@@ -171,15 +174,16 @@ final class CorkboardScene extends HomeScene implements SceneHost.Backdrop {
         photo.setShader(null);
         photo.setColor(app.entry == null ? 0xFF3B4252 : app.color);
         canvas.drawRect(rect, photo);
-        if (app.picture != null) {
-            float side = Math.min(rect.width(), rect.height());
-            float scaleB = side / app.picture.getWidth();
-            BitmapShader shader = new BitmapShader(app.picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        if (app.planet != null) {
+            // The app's own icon filling the whole photo, one colour edge to edge (his feedback, 29 Nov: banners
+            // showed their coloured side bars). Cropped to the photo's shape from the middle.
+            float scaleB = Math.max(rect.width(), rect.height()) / app.planet.getWidth();
+            BitmapShader shader = new BitmapShader(app.planet, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             matrix.setScale(scaleB, scaleB);
-            matrix.postTranslate(rect.centerX() - side / 2, rect.top);
+            matrix.postTranslate(rect.centerX() - app.planet.getWidth() * scaleB / 2, rect.centerY() - app.planet.getHeight() * scaleB / 2);
             shader.setLocalMatrix(matrix);
             photo.setShader(shader);
-            canvas.drawRect(rect.centerX() - side / 2, rect.top, rect.centerX() + side / 2, rect.bottom, photo);
+            canvas.drawRect(rect, photo);
             photo.setShader(null);
         } else if (app.entry == null) {
             photo.setColor(Color.WHITE);
@@ -203,7 +207,7 @@ final class CorkboardScene extends HomeScene implements SceneHost.Backdrop {
     /** A tear-off calendar: the month in red, the day big, the weekday and the time in handwriting. */
     private void drawCalendar(Canvas canvas, float u) {
         canvas.save();
-        float x = 1000 * u, y = 46 * u, w = 200 * u, h = 222 * u;
+        float x = 1000 * u, y = 46 * u, w = 200 * u, h = (weather == null ? 222 : 248) * u;
         canvas.rotate(2, x + w / 2, y + h / 2);
         shadow.setColor(0x40000000);
         canvas.drawRect(x - 2 * u, y + 8 * u, x + w + 2 * u, y + h + 10 * u, shadow);
@@ -220,17 +224,25 @@ final class CorkboardScene extends HomeScene implements SceneHost.Backdrop {
         calWeek.setTextSize(14 * u);
         canvas.drawText(fit(weekday.toUpperCase(Locale.getDefault()), calWeek, w - 12 * u), x + w / 2, y + 38 * u + 112 * u, calWeek);
         calTime.setTextSize(36 * u);
-        canvas.drawText(time + (amPm.isEmpty() ? "" : " " + amPm.toLowerCase(Locale.getDefault())), x + w / 2, y + h - 18 * u, calTime);
+        float timeY = y + 222 * u - 18 * u;
+        canvas.drawText(time + (amPm.isEmpty() ? "" : " " + amPm.toLowerCase(Locale.getDefault())), x + w / 2, timeY, calTime);
+        if (weather != null) {
+            calWeather.setTextSize(13 * u);
+            String saved = weather;
+            weather = fit(saved, calWeather, w - 40 * u);
+            drawWeather(canvas, x + w / 2, timeY + 26 * u, calWeather);
+            weather = saved;
+        }
         canvas.restore();
     }
 
-    /** Your shows on sticky notes down the right side. */
+    /** Your shows on sticky notes down the right side, each with its poster taped on. */
     private void drawNotes(Canvas canvas, float u) {
-        float[] top = {330, 462, 592};
-        float[] left = {990, 1010, 985};
+        float[] top = {316, 432, 548};
+        float[] left = {955, 972, 950};
         for (int i = 0; i < shows.size() && i < 3; i++) {
             KeepWatching.Entry show = shows.get(i);
-            float x = left[i] * u, y = top[i] * u, w = 210 * u, h = 112 * u;
+            float x = left[i] * u, y = top[i] * u, w = 255 * u, h = 104 * u;
             canvas.save();
             boolean f = showsFocused && i == showFocus;
             canvas.rotate(f ? 0 : NOTE_TILT[i], x + w / 2, y + h / 2);
@@ -240,11 +252,20 @@ final class CorkboardScene extends HomeScene implements SceneHost.Backdrop {
             paper.setColor(NOTES[i]);
             canvas.drawRect(x, y, x + w, y + h, paper);
             paper.setColor(0xFFFBF9F4);
-            noteTitle.setTextSize(28 * u);
-            canvas.drawText(fit(show.title, noteTitle, w - 28 * u), x + 14 * u, y + 38 * u, noteTitle);
-            noteMeta.setTextSize(21 * u);
+            float pw = 92 * u, ph = 52 * u, px = x + 12 * u, py = y + 14 * u;
+            drawPoster(canvas, show, px, py, pw, ph, 3 * u);
+            tape.setColor(0x8CFFFFFF);
+            canvas.save();
+            canvas.rotate(-8, px + 12 * u, py);
+            canvas.drawRect(px - 2 * u, py - 6 * u, px + 30 * u, py + 6 * u, tape);
+            canvas.restore();
+            float tx = px + pw + 12 * u, tw = x + w - tx - 10 * u;
+            noteTitle.setTextSize(24 * u);
+            canvas.drawText(fit(show.title, noteTitle, tw), tx, y + 38 * u, noteTitle);
+            noteMeta.setTextSize(18 * u);
             String detail = detail(show);
-            canvas.drawText(fit(detail.isEmpty() ? appName(show) : detail, noteMeta, w - 28 * u), x + 14 * u, y + 72 * u, noteMeta);
+            canvas.drawText(fit(detail.isEmpty() ? appName(show) : detail, noteMeta, tw), tx, y + 66 * u, noteMeta);
+            canvas.drawText(fit(appName(show), noteMeta, tw), tx, y + 90 * u, noteMeta);
             if (f) {
                 focusRing.setStrokeWidth(3 * u);
                 canvas.drawRect(x - 5 * u, y - 5 * u, x + w + 5 * u, y + h + 5 * u, focusRing);

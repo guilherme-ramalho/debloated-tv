@@ -1960,6 +1960,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             @Override public void onItemRangeMoved(int from, int to, int count) { refreshScene(); }
         });
         refreshScene();
+        // The looks draw the weather themselves: the header that shows it is hidden under them.
+        homeWeather.setListener(() -> { if (scene != null) scene.setWeather(homeWeather.line(), homeWeather.icon()); });
     }
 
     private final Runnable sceneApps = () -> { if (scene != null) scene.setApps(adapter.sceneEntries(), adapter); };

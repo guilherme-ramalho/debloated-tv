@@ -350,6 +350,21 @@ final class KeepWatchingRow {
             });
         }
 
+        /** The same poster for a whole-screen look, which draws it itself: [done] runs on the main thread. */
+        static void bitmap(Context ctx, String uri, int widthPx, java.util.function.Consumer<Bitmap> done) {
+            if (uri == null || uri.isEmpty()) return;
+            String key = widthPx + "|" + uri;
+            Bitmap cached = CACHE.get(key);
+            if (cached != null) { done.accept(cached); return; }
+            Context app = ctx.getApplicationContext();
+            LOADER.execute(() -> {
+                Bitmap b = KeepWatching.posterBitmap(app, uri, widthPx);
+                if (b == null) return;
+                CACHE.put(key, b);
+                MAIN.post(() -> done.accept(b));
+            });
+        }
+
         static void clear() { CACHE.evictAll(); }
     }
 

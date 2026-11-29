@@ -96,7 +96,7 @@ final class SceneHost {
     /** Home's apps changed (installed, hidden, reordered): the look takes the new list. */
     void setApps(List<AppAdapter.Entry> entries, AppAdapter adapter) {
         int size = Math.round(160 * activity.getResources().getDisplayMetrics().density);
-        boolean planets = scene instanceof OrbitScene;
+        boolean planets = scene instanceof OrbitScene || scene instanceof CorkboardScene;
         android.content.pm.PackageManager pm = activity.getPackageManager();
         List<HomeScene.App> list = new ArrayList<>();
         for (AppAdapter.Entry e : entries) {
@@ -116,6 +116,11 @@ final class SceneHost {
         scene.setApps(list);
     }
 
+    /** The weather line changed (HomeWeather), or went away. */
+    void setWeather(String line, int iconRes) {
+        scene.setWeather(line, iconRes == 0 ? null : activity.getDrawable(iconRes));
+    }
+
     /** Home came to the front. */
     void start() {
         running = true;
@@ -125,7 +130,16 @@ final class SceneHost {
             worker.execute(() -> {
                 List<KeepWatching.Entry> list = KeepWatching.select(KeepWatching.read(activity), System.currentTimeMillis(),
                         KeepWatching.hidden(activity));
-                main.post(() -> { if (!activity.isDestroyed()) scene.setShows(list); });
+                main.post(() -> {
+                    if (activity.isDestroyed()) return;
+                    scene.setShows(list);
+                    // Posters for the shows the look lists, through Home's small poster cache.
+                    int width = Math.round(220 * activity.getResources().getDisplayMetrics().density);
+                    for (int i = 0; i < Math.min(3, list.size()); i++) {
+                        KeepWatching.Entry show = list.get(i);
+                        KeepWatchingRow.Posters.bitmap(activity, show.posterUri, width, b -> scene.setPoster(show.id, b));
+                    }
+                });
             });
         } else {
             scene.setShows(Collections.emptyList());

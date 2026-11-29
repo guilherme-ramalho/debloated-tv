@@ -44,6 +44,19 @@ final class HomeWeather {
     private long retryAt;
     private HomeWeatherData data;
     private final Runnable refresh = this::refresh;
+    /** What the clock-side line shows now, for whole-screen looks that draw it themselves (Home 19). */
+    private String shownLine;
+    private int shownIcon;
+    private Runnable listener;
+
+    /** Told on the main thread whenever the line changes. */
+    void setListener(Runnable listener) { this.listener = listener; render(); }
+
+    /** The weather line, or null while the weather is off or has nothing to say. */
+    String line() { return row.getVisibility() == View.VISIBLE && shownLine != null ? shownLine : null; }
+
+    /** The weather's icon (a drawable resource), or 0. */
+    int icon() { return shownIcon; }
 
     HomeWeather(Context context, TextView view, View row, ImageView icon, JSONObject settings) {
         String city = settings != null && settings.optBoolean("enabled", false)
@@ -229,13 +242,18 @@ final class HomeWeather {
             String line = data.label(res.getString(R.string.weather_label), res.getString(R.string.weather_cached), cached,
                     res.getConfiguration().getLocales().get(0));
             view.setText(line);
+            shownLine = line;
             int image = iconResource(data.icon());
+            shownIcon = image;
             icon.setVisibility(image == 0 ? View.GONE : View.VISIBLE);
             if (image != 0) icon.setImageResource(image);
             view.setContentDescription(city.isEmpty() ? line : city + ": " + line);
         } else {
             icon.setVisibility(View.GONE);
             view.setText(failed ? R.string.weather_unavailable : R.string.weather_loading);
+            shownLine = null;
+            shownIcon = 0;
         }
+        if (listener != null) listener.run();
     }
 }

@@ -33,7 +33,6 @@ final class GlassCard extends Drawable {
     private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint highlight = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final Matrix matrix = new Matrix();
     private final int[] location = new int[2];
@@ -50,9 +49,6 @@ final class GlassCard extends Drawable {
         ring.setStyle(Paint.Style.STROKE);
         ring.setStrokeWidth(5 * density);
         ring.setColor(0x24FFFFFF);
-        highlight.setStyle(Paint.Style.STROKE);
-        highlight.setStrokeWidth(density);
-        highlight.setColor(0x38FFFFFF);
         // The frosted part follows the card's place on screen: redraw when the row lays it out somewhere else.
         host.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (l != ol || t != ot || r != or || b != ob) invalidateSelf();
@@ -82,8 +78,6 @@ final class GlassCard extends Drawable {
         } else {
             canvas.drawRoundRect(rect, radius, radius, fill);
         }
-        // A faint light line along the top edge: the glass catching the light.
-        canvas.drawLine(rect.left + radius, rect.top + density, rect.right - radius, rect.top + density, highlight);
         if (focused) {
             float o = 3.5f * density;
             canvas.drawRoundRect(rect.left - o, rect.top - o, rect.right + o, rect.bottom + o, radius + o, radius + o, ring);

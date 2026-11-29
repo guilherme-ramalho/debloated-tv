@@ -24,6 +24,7 @@ import java.util.Comparator;
 final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHost.Sky {
     private final Paint clock, datePaint, label, upNextKicker, upNextTitle, ring, planet, gloss, focusRing, glow, track, bar, hint;
     private final Matrix matrix = new Matrix();
+    private final Paint weatherPaint, cardTitle;
     private final RectF oval = new RectF();
     private Integer[] order = new Integer[0];
     private static final int MAX_PLANETS = 9;
@@ -43,6 +44,8 @@ final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHos
         upNextKicker = text(0x99FFFFFF, 1, medium);
         upNextKicker.setLetterSpacing(0.24f);
         upNextTitle = text(Color.WHITE, 1, medium);
+        weatherPaint = text(0xB3FFFFFF, 1, medium);
+        cardTitle = text(Color.WHITE, 1, medium);
         hint = text(0x99FFFFFF, 1, medium);
         hint.setTextAlign(Paint.Align.RIGHT);
         hint.setLetterSpacing(0.08f);
@@ -97,7 +100,12 @@ final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHos
         canvas.drawText(time, w / 2, 70 * u + 128 * u, clock);
         datePaint.setTextSize(14 * u);
         String day = (weekday + " · " + date).toUpperCase(java.util.Locale.getDefault());
-        canvas.drawText(day, w / 2, 70 * u + 128 * u + 34 * u, datePaint);
+        // The weather on the date's line (below it the far side of the orbit passes).
+        weatherPaint.setTextSize(14 * u);
+        float dayW = datePaint.measureText(day), wW = weatherWidth(weatherPaint), gapW = wW > 0 ? 28 * u : 0;
+        float lineY = 70 * u + 128 * u + 34 * u, left = w / 2 - (dayW + gapW + wW) / 2;
+        canvas.drawText(day, left + dayW / 2, lineY, datePaint);
+        if (wW > 0) drawWeather(canvas, left + dayW + gapW, lineY, weatherPaint);
 
         // The orbit.
         float cx = 640 * u, cy = 420 * u, rx = 470 * u, ry = 150 * u;
@@ -210,26 +218,36 @@ final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHos
         }
     }
 
-    /** The newest show you left halfway, with its progress; Down focuses it, OK resumes it. */
+    /**
+     * Keep watching as up to three small poster cards at the bottom left, all visible (his feedback, 29 Nov: one show
+     * at a time hid the others). Down moves the focus onto the first card, Left and Right between them, Up back.
+     */
     private void drawUpNext(Canvas canvas, float u) {
         if (shows.isEmpty()) return;
-        KeepWatching.Entry show = shows.get(showsFocused ? showFocus : 0);
-        float x = 48 * u, bottom = getHeight() - 30 * u;
+        // Low and small enough to stay clear of the planets beside the front one.
+        float x0 = 48 * u, cardW = 120 * u, cardH = 68 * u, gap = 12 * u;
+        float top = getHeight() - 14 * u - cardH;
+        KeepWatching.Entry named = shows.get(showsFocused ? showFocus : 0);
         upNextKicker.setTextSize(11 * u);
         upNextKicker.setColor(showsFocused ? Color.WHITE : 0x99FFFFFF);
-        String kicker = getContext().getString(R.string.watch_title).toUpperCase(java.util.Locale.getDefault())
-                + (shows.size() > 1 && showsFocused ? "  " + (showFocus + 1) + "/" + shows.size() : "  ▼");
-        canvas.drawText(kicker, x, bottom - 44 * u, upNextKicker);
-        upNextTitle.setTextSize(15 * u);
-        String episode = KeepWatching.episodeLine(show);
-        String line = episode.isEmpty() ? show.title : show.title + " · " + episode;
-        canvas.drawText(fit(line, upNextTitle, 340 * u), x, bottom - 18 * u, upNextTitle);
-        float barW = 220 * u, barH = 3 * u, barY = bottom - 6 * u;
-        canvas.drawRoundRect(x, barY, x + barW, barY + barH, barH, barH, track);
-        canvas.drawRoundRect(x, barY, x + barW * KeepWatching.progress(show) / 1000f, barY + barH, barH, barH, bar);
-        if (showsFocused) {
-            focusRing.setStrokeWidth(1.5f * u);
-            canvas.drawRoundRect(x - 14 * u, bottom - 64 * u, x + 360 * u, bottom + 10 * u, 14 * u, 14 * u, focusRing);
+        String kicker = getContext().getString(R.string.watch_title).toUpperCase(java.util.Locale.getDefault()) + (showsFocused ? "" : "  ▼");
+        canvas.drawText(kicker, x0, top - 12 * u, upNextKicker);
+        // The show in focus (or the newest) by name beside the label.
+        cardTitle.setTextSize(13 * u);
+        float kw = upNextKicker.measureText(kicker) + 14 * u;
+        canvas.drawText(fit(named.title, cardTitle, 3 * cardW + 2 * gap - kw), x0 + kw, top - 12 * u, cardTitle);
+        for (int i = 0; i < shows.size(); i++) {
+            KeepWatching.Entry show = shows.get(i);
+            float x = x0 + i * (cardW + gap);
+            boolean f = showsFocused && i == showFocus;
+            canvas.save();
+            if (f) canvas.scale(1.08f, 1.08f, x + cardW / 2, top + cardH / 2);
+            drawPoster(canvas, show, x, top, cardW, cardH, 9 * u);
+            if (f) {
+                focusRing.setStrokeWidth(2 * u);
+                canvas.drawRoundRect(x - 2 * u, top - 2 * u, x + cardW + 2 * u, top + cardH + 2 * u, 11 * u, 11 * u, focusRing);
+            }
+            canvas.restore();
         }
     }
 }

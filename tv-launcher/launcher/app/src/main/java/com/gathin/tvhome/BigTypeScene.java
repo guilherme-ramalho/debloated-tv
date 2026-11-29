@@ -25,6 +25,7 @@ final class BigTypeScene extends HomeScene implements SceneHost.Sky {
 
     private final Paint name, nameItalic, clock, datePaint, kicker, footTitle, footMeta, footMark, rule, focusRing, hint;
     private final Paint shade = new Paint();
+    private final Paint weatherPaint;
 
     BigTypeScene(Context context, Host host) {
         super(context, host);
@@ -48,6 +49,8 @@ final class BigTypeScene extends HomeScene implements SceneHost.Sky {
         focusRing = new Paint(Paint.ANTI_ALIAS_FLAG);
         focusRing.setStyle(Paint.Style.STROKE);
         focusRing.setColor(0xD9FFFFFF);
+        weatherPaint = text(0xCCFFFFFF, 1, sans);
+        weatherPaint.setTextAlign(Paint.Align.RIGHT);
         hint = text(0x99FFFFFF, 1, sans);
         hint.setLetterSpacing(0.08f);
     }
@@ -94,36 +97,41 @@ final class BigTypeScene extends HomeScene implements SceneHost.Sky {
         canvas.drawText(time + (amPm.isEmpty() ? "" : " " + amPm.toLowerCase(Locale.getDefault())), w - 64 * u, 56 * u + 76 * u, clock);
         datePaint.setTextSize(13 * u);
         canvas.drawText((weekday + " " + date).toUpperCase(Locale.getDefault()), w - 64 * u, 56 * u + 76 * u + 34 * u, datePaint);
+        weatherPaint.setTextSize(14 * u);
+        drawWeather(canvas, w - 64 * u, 56 * u + 76 * u + 60 * u, weatherPaint);
 
         drawFootnotes(canvas, u, w, h);
         hint.setTextSize(13 * u);
         canvas.drawText("▲ ▼   ▶   OK", 72 * u, h - 34 * u, hint);
     }
 
-    /** Keep watching as footnotes: ¹ the title, then what's left and the app. */
+    /** Keep watching as footnotes: ¹ a small poster, the title, then what's left and the app. */
     private void drawFootnotes(Canvas canvas, float u, float w, float h) {
         if (shows.isEmpty()) return;
-        float right = w - 64 * u, left = right - 330 * u;
-        float rowH = 58 * u;
+        float right = w - 64 * u, left = right - 360 * u;
+        float rowH = 62 * u;
         float top = h - 56 * u - 30 * u - shows.size() * rowH;
         canvas.drawRect(left, top, right, top + Math.max(1, u), rule);
         kicker.setTextSize(11 * u);
         canvas.drawText(getContext().getString(R.string.watch_title).toUpperCase(Locale.getDefault()), left, top + 26 * u, kicker);
         String[] marks = {"¹", "²", "³"};
+        float posterW = 80 * u, posterH = 45 * u;
         for (int i = 0; i < shows.size(); i++) {
             KeepWatching.Entry show = shows.get(i);
             float y = top + 40 * u + i * rowH;
             footMark.setTextSize(22 * u);
             canvas.drawText(marks[i], left, y + 22 * u, footMark);
-            footTitle.setTextSize(24 * u);
-            canvas.drawText(fit(show.title, footTitle, 300 * u), left + 22 * u, y + 22 * u, footTitle);
+            drawPoster(canvas, show, left + 18 * u, y, posterW, posterH, 6 * u);
+            float tx = left + 18 * u + posterW + 12 * u, tw = right - tx;
+            footTitle.setTextSize(22 * u);
+            canvas.drawText(fit(show.title, footTitle, tw), tx, y + 20 * u, footTitle);
             footMeta.setTextSize(12 * u);
             String detail = detail(show);
             String meta = detail.isEmpty() ? appName(show) : detail + " · " + appName(show);
-            canvas.drawText(fit(meta, footMeta, 300 * u), left + 22 * u, y + 42 * u, footMeta);
+            canvas.drawText(fit(meta, footMeta, tw), tx, y + 40 * u, footMeta);
             if (showsFocused && i == showFocus) {
                 focusRing.setStrokeWidth(1.5f * u);
-                canvas.drawRoundRect(left - 12 * u, y - 4 * u, right + 12 * u, y + 52 * u, 10 * u, 10 * u, focusRing);
+                canvas.drawRoundRect(left - 10 * u, y - 6 * u, right + 10 * u, y + posterH + 6 * u, 10 * u, 10 * u, focusRing);
             }
         }
     }
