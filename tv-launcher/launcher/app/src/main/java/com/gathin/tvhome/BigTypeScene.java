@@ -76,20 +76,17 @@ final class BigTypeScene extends HomeScene implements SceneHost.Sky {
 
         // The page of names: the focused one in the middle of the screen, the others smaller and fainter around it.
         float cy = h / 2, x = 72 * u, maxW = 760 * u;
+        // While the page turns, a name crossfades between the table's sizes instead of growing through every size
+        // in between: each new size made the TV rasterise the letters again (10% janky frames on the TCL).
         for (int i = 0; i < apps.size(); i++) {
             float d = i - pos, a = Math.abs(d);
             if (a >= SIZE.length - 1) continue;
-            float size = lerp(SIZE, a) * u, alpha = lerp(ALPHA, a), offset = Math.signum(d) * lerp(OFFSET, a) * u;
-            if (alpha <= 0.01f) continue;
-            Paint p = a < 0.5f ? nameItalic : name;
-            p.setTextSize(size);
+            float offset = Math.signum(d) * lerp(OFFSET, a) * u;
+            int step = (int) Math.floor(a);
+            float f = a - step;
             String label = apps.get(i).label;
-            float measured = p.measureText(label);
-            if (measured > maxW) { p.setTextSize(size * maxW / measured); }
-            p.setAlpha(Math.round(255 * alpha * (showsFocused && a < 0.5f ? 0.55f : 1f)));
-            Paint.FontMetrics m = p.getFontMetrics();
-            float baseline = cy + offset - (m.ascent + m.descent) / 2;
-            canvas.drawText(label, x, baseline, p);
+            drawName(canvas, label, step, (1 - f) * ALPHA[step], x, cy + offset, maxW, u, a < 0.5f);
+            if (f > 0.01f) drawName(canvas, label, step + 1, f * ALPHA[step + 1], x, cy + offset, maxW, u, a < 0.5f);
         }
 
         // The clock and the date, top right.
@@ -129,6 +126,19 @@ final class BigTypeScene extends HomeScene implements SceneHost.Sky {
                 canvas.drawRoundRect(left - 12 * u, y - 4 * u, right + 12 * u, y + 52 * u, 10 * u, 10 * u, focusRing);
             }
         }
+    }
+
+    /** One name at one of the table's fixed sizes (shrunk to fit the column, a fixed size per name too). */
+    private void drawName(Canvas canvas, String label, int step, float alpha, float x, float centre, float maxW, float u, boolean focused) {
+        if (alpha <= 0.01f) return;
+        Paint p = step == 0 ? nameItalic : name;
+        float size = SIZE[step] * u;
+        p.setTextSize(size);
+        float measured = p.measureText(label);
+        if (measured > maxW) p.setTextSize(size * maxW / measured);
+        p.setAlpha(Math.round(255 * alpha * (showsFocused && focused ? 0.55f : 1f)));
+        Paint.FontMetrics m = p.getFontMetrics();
+        canvas.drawText(label, x, centre - (m.ascent + m.descent) / 2, p);
     }
 
     private static float lerp(float[] table, float at) {

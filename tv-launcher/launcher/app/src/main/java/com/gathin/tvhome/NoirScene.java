@@ -29,8 +29,12 @@ import java.util.Locale;
 final class NoirScene extends HomeScene implements SceneHost.Backdrop {
     private static final int VISIBLE = 8;
 
+    private final Paint titleShadow;
     private final Paint type, kicker, title, quote, card, cardText, cardMeta, clip, tab, tabText, folder, folderText, stamp, focusRing, hint, shadow;
     private final RectF rect = new RectF();
+    private final Matrix shadeMatrix = new Matrix();
+    private LinearGradient folderShade;
+    private float folderShadeHeight;
 
     NoirScene(Context context, Host host) {
         super(context, host);
@@ -40,7 +44,7 @@ final class NoirScene extends HomeScene implements SceneHost.Backdrop {
         kicker = text(0xB3E9E4D8, 1, typewriter);
         kicker.setLetterSpacing(0.3f);
         title = text(0xFFF3EEE2, 1, family("serif", Typeface.BOLD));
-        title.setShadowLayer(16, 0, 4, 0xCC000000);
+        titleShadow = text(0x99000000, 1, family("serif", Typeface.BOLD));
         quote = text(0xD9E9E4D8, 1, family("serif", Typeface.BOLD_ITALIC));
         card = new Paint(Paint.ANTI_ALIAS_FLAG);
         cardText = text(0xFF1D1A16, 1, typewriter);
@@ -149,8 +153,14 @@ final class NoirScene extends HomeScene implements SceneHost.Backdrop {
             if (m > maxW) size = Math.min(size, 92 * u * maxW / m);
         }
         title.setTextSize(size);
+        titleShadow.setTextSize(size);
         float y = 126 * u + 16 * u + size * 0.9f;
-        for (String line : lines) { canvas.drawText(line, 64 * u, y, title); y += size * 0.95f; }
+        // A sharp offset shadow: a blurred one had to be blurred again for every new title (jank on the TCL).
+        for (String line : lines) {
+            canvas.drawText(line, 64 * u + 3 * u, y + 5 * u, titleShadow);
+            canvas.drawText(line, 64 * u, y, title);
+            y += size * 0.95f;
+        }
         quote.setTextSize(22 * u);
         // The quote on up to two lines, broken at a space.
         String q = getContext().getString(R.string.noir_quote, name);
@@ -232,11 +242,19 @@ final class NoirScene extends HomeScene implements SceneHost.Backdrop {
             canvas.drawRoundRect(rect, 6 * u, 6 * u, tab);
             tabText.setTextSize(11 * u);
             canvas.drawText(getContext().getString(R.string.noir_file, String.format(Locale.getDefault(), "%02d", i + 1)), x + 10 * u, top + 17 * u, tabText);
-            // The folder itself.
-            folder.setShader(new LinearGradient(0, top + tabH, 0, top + tabH + bodyH,
-                    blend(0xFF8A7F68, 0xFFD2C098, 0.55f + 0.45f * e), blend(0xFF6E6250, 0xFFAE9A72, 0.55f + 0.45f * e), Shader.TileMode.CLAMP));
+            // The folder itself: its colour, then one shading made once and moved to the folder (no new shader a frame).
             canvas.drawRect(x, top + tabH, x + width, top + tabH + bodyH + 60 * u, shadow);
             rect.set(x, top + tabH, x + width, top + tabH + bodyH + 60 * u);
+            folder.setShader(null);
+            folder.setColor(blend(0xFF8A7F68, 0xFFD2C098, 0.55f + 0.45f * e));
+            canvas.drawRoundRect(rect, 6 * u, 6 * u, folder);
+            if (folderShade == null || folderShadeHeight != bodyH) {
+                folderShade = new LinearGradient(0, 0, 0, bodyH, 0x00000000, 0x38000000, Shader.TileMode.CLAMP);
+                folderShadeHeight = bodyH;
+            }
+            shadeMatrix.setTranslate(0, top + tabH);
+            folderShade.setLocalMatrix(shadeMatrix);
+            folder.setShader(folderShade);
             canvas.drawRoundRect(rect, 6 * u, 6 * u, folder);
             folder.setShader(null);
             folderText.setTextSize(15 * u);

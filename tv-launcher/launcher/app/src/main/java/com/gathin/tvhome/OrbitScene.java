@@ -26,6 +26,7 @@ final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHos
     private final Matrix matrix = new Matrix();
     private final RectF oval = new RectF();
     private Integer[] order = new Integer[0];
+    private static final int MAX_PLANETS = 9;
 
     OrbitScene(Context context, Host host) {
         super(context, host);
@@ -110,13 +111,17 @@ final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHos
 
         int n = apps.size();
         if (n == 0) return;
-        float step = 360f / n;
+        // Nine planets at most on the orbit: with more apps the rest wait behind and come round as it spins.
+        int slots = Math.min(n, MAX_PLANETS);
+        float step = 360f / slots;
+        float[] fade = new float[n];
         float[] t = new float[n];
         float[] px = new float[n], py = new float[n];
         for (int i = 0; i < n; i++) {
             // pos counts past the ends while the orbit spins: the planet nearest pos is in front (90°).
             float d = i - pos;
             d = d - n * Math.round(d / n);
+            fade[i] = n <= MAX_PLANETS ? 1f : Math.max(0f, Math.min(1f, slots / 2f + 0.5f - Math.abs(d)));
             double ang = Math.toRadians(90 + d * step);
             t[i] = (float) (Math.sin(ang) + 1) / 2;
             px[i] = cx + rx * (float) Math.cos(ang);
@@ -129,7 +134,8 @@ final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHos
         Arrays.sort(order, Comparator.comparingDouble(i -> t[i]));   // the far side first, the front planet last
         for (int k = 0; k < n; k++) {
             int i = order[k];
-            drawPlanet(canvas, apps.get(i), px[i], py[i], (64 + 110 * t[i]) * u / 2, 0.4f + 0.6f * t[i],
+            if (fade[i] <= 0f) continue;
+            drawPlanet(canvas, apps.get(i), px[i], py[i], (64 + 110 * t[i]) * u / 2, (0.4f + 0.6f * t[i]) * fade[i],
                     i == focus && !showsFocused && t[i] > 0.97f);
         }
 
