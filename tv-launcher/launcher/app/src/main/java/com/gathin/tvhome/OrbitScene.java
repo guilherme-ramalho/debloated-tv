@@ -135,7 +135,7 @@ final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHos
         for (int k = 0; k < n; k++) {
             int i = order[k];
             if (fade[i] <= 0f) continue;
-            drawPlanet(canvas, apps.get(i), px[i], py[i], (64 + 110 * t[i]) * u / 2, (0.4f + 0.6f * t[i]) * fade[i],
+            drawPlanet(canvas, apps.get(i), px[i], py[i], (64 + 110 * t[i]) * u / 2, t[i], fade[i],
                     i == focus && !showsFocused && t[i] > 0.97f);
         }
 
@@ -148,8 +148,9 @@ final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHos
         canvas.drawText("◀ ▶   OK", w - 48 * u, getHeight() - 34 * u, hint);
     }
 
-    private void drawPlanet(Canvas canvas, App app, float x, float y, float r, float alpha, boolean focused) {
-        int a = Math.round(255 * alpha);
+    /** @param depth 1 in front, 0 at the back; @param fade 1, or less while it enters or leaves the nine-planet window */
+    private void drawPlanet(Canvas canvas, App app, float x, float y, float r, float depth, float fade, boolean focused) {
+        int a = Math.round(255 * fade);
         if (focused) {
             // A soft glow in the app's colour, then a bright rim.
             int rgb = app.color & 0xFFFFFF;
@@ -163,13 +164,14 @@ final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHos
                 canvas.drawCircle(x, y, r + o, glow);
             }
         }
+        // Far planets are darker, not see-through: depth without the orbit showing through them.
         planet.setShader(null);
         planet.setColor(app.color);
         planet.setAlpha(a);
         canvas.drawCircle(x, y, r, planet);
-        if (app.picture != null) {
-            BitmapShader shader = new BitmapShader(app.picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            float scale = 2 * r / app.picture.getWidth();
+        if (app.planet != null) {
+            BitmapShader shader = new BitmapShader(app.planet, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            float scale = 2 * r / app.planet.getWidth();
             matrix.setScale(scale, scale);
             matrix.postTranslate(x - r, y - r);
             shader.setLocalMatrix(matrix);
@@ -189,6 +191,11 @@ final class OrbitScene extends HomeScene implements SceneHost.Backdrop, SceneHos
             label.setAlpha(a);
             canvas.drawText(app.label.isEmpty() ? "" : app.label.substring(0, 1), x, y + r * 0.32f, label);
             label.setAlpha(255);
+        }
+        if (depth < 1f) {
+            planet.setColor(0xFF04050B);
+            planet.setAlpha(Math.round(a * 0.62f * (1f - depth)));
+            canvas.drawCircle(x, y, r, planet);
         }
         // Light from the top left and shade at the bottom right make it a sphere.
         gloss.setShader(new RadialGradient(x - r * 0.36f, y - r * 0.44f, r * 0.9f, Math.round(0.40f * a) << 24 | 0xFFFFFF,

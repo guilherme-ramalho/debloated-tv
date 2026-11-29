@@ -34,9 +34,11 @@ abstract class HomeScene extends View {
         final String label;
         final int color;
         final Bitmap picture;
+        /** Orbit's planet: the app's icon filling the whole disc (null for the other looks). */
+        final Bitmap planet;
 
-        App(AppAdapter.Entry entry, String label, int color, Bitmap picture) {
-            this.entry = entry; this.label = label; this.color = color; this.picture = picture;
+        App(AppAdapter.Entry entry, String label, int color, Bitmap picture, Bitmap planet) {
+            this.entry = entry; this.label = label; this.color = color; this.picture = picture; this.planet = planet;
         }
     }
 
@@ -301,6 +303,86 @@ abstract class HomeScene extends View {
     private static boolean close(int a, int b) {
         return Math.abs(((a >> 16) & 0xFF) - ((b >> 16) & 0xFF)) + Math.abs(((a >> 8) & 0xFF) - ((b >> 8) & 0xFF))
                 + Math.abs((a & 0xFF) - (b & 0xFF)) < 48;
+    }
+
+    /**
+     * A planet for Orbit: the app's icon filling the whole square, so a circle cut from it is the app's colour with its
+     * symbol in the middle (his feedback 29 Nov: banners showed as rectangles inside the circles).
+     * Adaptive icons: both layers drawn edge to edge (their safe zone, 72 of 108, fills the circle). Square icons that
+     * already fill their corners: as they are. Icons with transparent edges: on their own colour, a little smaller.
+     * No usable icon: the banner on its own colour, its edges faded into the disc so no rectangle shows.
+     */
+    static Bitmap planet(Drawable icon, Drawable banner, int sizePx) {
+        if (sizePx <= 0) return null;
+        try {
+            Bitmap b = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            if (icon instanceof android.graphics.drawable.AdaptiveIconDrawable) {
+                android.graphics.drawable.AdaptiveIconDrawable a = (android.graphics.drawable.AdaptiveIconDrawable) icon;
+                int extra = Math.round(sizePx * (108f / 72f - 1f) / 2f);
+                android.graphics.Rect r = new android.graphics.Rect(-extra, -extra, sizePx + extra, sizePx + extra);
+                for (Drawable layer : new Drawable[]{a.getBackground(), a.getForeground()}) {
+                    if (layer == null) continue;
+                    Drawable d = layer.getConstantState() != null ? layer.getConstantState().newDrawable().mutate() : layer;
+                    d.setBounds(r);
+                    d.draw(c);
+                }
+                return b;
+            }
+            if (icon != null && icon.getIntrinsicWidth() >= 48) {
+                Bitmap full = picture(icon, sizePx);
+                if (full != null && opaqueCorners(full)) { b.recycle(); return full; }
+                if (full != null) {
+                    // Transparent edges: the icon's own colour behind it, the icon at 76%.
+                    c.drawColor(dominant(full));
+                    float inset = sizePx * 0.12f;
+                    c.drawBitmap(full, null, new android.graphics.RectF(inset, inset, sizePx - inset, sizePx - inset),
+                            new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
+                    full.recycle();
+                    return b;
+                }
+            }
+            Bitmap pic = picture(banner != null ? banner : icon, sizePx);
+            if (pic == null) { b.recycle(); return null; }
+            int fill = edgeColour(pic) | 0xFF000000;
+            c.drawBitmap(pic, 0, 0, null);
+            pic.recycle();
+            // Fade the banner's edges into its colour: the logo stays sharp in the middle, no corners show.
+            Paint fade = new Paint(Paint.ANTI_ALIAS_FLAG);
+            fade.setShader(new android.graphics.RadialGradient(sizePx / 2f, sizePx / 2f, sizePx / 2f,
+                    new int[]{fill & 0x00FFFFFF, fill & 0x00FFFFFF, fill}, new float[]{0f, 0.62f, 0.98f},
+                    android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, sizePx, sizePx, fade);
+            return b;
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
+    }
+
+    private static boolean opaqueCorners(Bitmap b) {
+        int w = b.getWidth() - 1, h = b.getHeight() - 1, m = Math.max(1, w / 20);
+        return (b.getPixel(m, m) >>> 24) > 0xF0 && (b.getPixel(w - m, m) >>> 24) > 0xF0
+                && (b.getPixel(m, h - m) >>> 24) > 0xF0 && (b.getPixel(w - m, h - m) >>> 24) > 0xF0;
+    }
+
+    /**
+     * The colour behind an icon with transparent edges: the average of its opaque pixels when it is mostly one colour,
+     * white when it has several (an average of red, green and blue is mud), dark grey when it has none.
+     */
+    private static int dominant(Bitmap b) {
+        long r = 0, g = 0, bl = 0, n = 0, rr = 0, gg = 0, bb = 0;
+        int step = Math.max(1, b.getWidth() / 16);
+        for (int y = 0; y < b.getHeight(); y += step) for (int x = 0; x < b.getWidth(); x += step) {
+            int p = b.getPixel(x, y);
+            if ((p >>> 24) < 0xC0) continue;
+            int pr = (p >> 16) & 0xFF, pg = (p >> 8) & 0xFF, pb = p & 0xFF;
+            r += pr; g += pg; bl += pb; rr += pr * pr; gg += pg * pg; bb += pb * pb; n++;
+        }
+        if (n == 0) return 0xFF3B4252;
+        double spread = Math.sqrt((rr / (double) n - Math.pow(r / (double) n, 2)) + (gg / (double) n - Math.pow(g / (double) n, 2))
+                + (bb / (double) n - Math.pow(bl / (double) n, 2)));
+        if (spread > 90) return 0xFFF4F5F7;
+        return 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (bl / n);
     }
 
     /** A square picture of the app's icon (or banner) for scenes to draw, made once per app list. */

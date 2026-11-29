@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -95,12 +96,23 @@ final class SceneHost {
     /** Home's apps changed (installed, hidden, reordered): the look takes the new list. */
     void setApps(List<AppAdapter.Entry> entries, AppAdapter adapter) {
         int size = Math.round(160 * activity.getResources().getDisplayMetrics().density);
+        boolean planets = scene instanceof OrbitScene;
+        android.content.pm.PackageManager pm = activity.getPackageManager();
         List<HomeScene.App> list = new ArrayList<>();
         for (AppAdapter.Entry e : entries) {
             Drawable art = e.icon != null ? e.icon : e.banner;
-            list.add(new HomeScene.App(e, e.label, adapter.ambientColor(e), HomeScene.picture(art, size)));
+            Bitmap planet = null;
+            if (planets) {
+                // Home keeps only the banner of a TV app: Orbit asks for its own icon (once per app list).
+                Drawable icon = e.icon;
+                if (icon == null && e.kind == AppAdapter.Entry.APP) {
+                    try { icon = pm.getApplicationIcon(e.pkg); } catch (Exception ignored) { }
+                }
+                planet = HomeScene.planet(icon, e.banner, size);
+            }
+            list.add(new HomeScene.App(e, e.label, adapter.ambientColor(e), planets ? null : HomeScene.picture(art, size), planet));
         }
-        list.add(new HomeScene.App(null, activity.getString(R.string.app_library), 0xFF3B4252, null));
+        list.add(new HomeScene.App(null, activity.getString(R.string.app_library), 0xFF3B4252, null, null));
         scene.setApps(list);
     }
 
