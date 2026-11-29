@@ -407,9 +407,21 @@ abstract class HomeScene extends View {
                 // A square icon, or a rounded square whose edges reach the sides: the circle sits inside it, so its
                 // rounded corners fall outside and it fills the disc.
                 if (full != null && (opaqueCorners(full) || opaqueSides(full))) { b.recycle(); return full; }
+                // A round icon with empty space around it (older apps): enlarged until its circle is the planet.
+                float round = full == null ? 0f : roundShare(full);
+                if (round > 0f) {
+                    float grow = 1f / round, extra = sizePx * (grow - 1f) / 2f;
+                    c.drawBitmap(full, null, new android.graphics.RectF(-extra, -extra, sizePx + extra, sizePx + extra),
+                            new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
+                    full.recycle();
+                    return b;
+                }
                 if (full != null) {
-                    // Transparent edges: the icon's own colour behind it, the icon at 76%.
-                    c.drawColor(dominant(full));
+                    // Transparent edges: the icon at 76% on a colour it stands out on (backdrop()).
+                    Bitmap strip = banner != null ? picture(banner, Math.max(16, sizePx / 4)) : null;
+                    int bannerColour = strip != null ? edgeColour(strip) | 0xFF000000 : 0;
+                    if (strip != null) strip.recycle();
+                    c.drawColor(backdrop(full, bannerColour));
                     float inset = sizePx * 0.12f;
                     c.drawBitmap(full, null, new android.graphics.RectF(inset, inset, sizePx - inset, sizePx - inset),
                             new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
@@ -434,6 +446,28 @@ abstract class HomeScene extends View {
         }
     }
 
+    /**
+     * For a round icon (a filled disc centred in the square, transparent outside it), the disc's diameter as a share
+     * of the width (0.5 to 0.98); 0 for any other shape.
+     */
+    static float roundShare(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight(), cx = w / 2, cy = h / 2;
+        if (w < 16 || w != h) return 0f;
+        int left = 0;
+        while (left < cx && (b.getPixel(left, cy) >>> 24) < 0x80) left++;
+        int top = 0;
+        while (top < cy && (b.getPixel(cx, top) >>> 24) < 0x80) top++;
+        if (left == 0 || left >= cx || Math.abs(left - top) > w / 25) return 0f;
+        float r = cx - (left + top) / 2f;
+        // A disc: solid just inside its rim on the diagonals, empty in the corners outside it.
+        float in = r * 0.90f * 0.7071f, out = r * 1.12f * 0.7071f;
+        int[][] inside = {{cx + (int) in, cy + (int) in}, {cx - (int) in, cy + (int) in}, {cx + (int) in, cy - (int) in}, {cx - (int) in, cy - (int) in}};
+        for (int[] q : inside) if ((b.getPixel(q[0], q[1]) >>> 24) < 0xC0) return 0f;
+        if (cx + out < w && (b.getPixel(cx + (int) out, cy + (int) out) >>> 24) > 0x40) return 0f;
+        float share = 2 * r / w;
+        return share >= 0.5f && share < 0.98f ? share : 0f;
+    }
+
     private static boolean opaqueSides(Bitmap b) {
         int w = b.getWidth() - 1, h = b.getHeight() - 1, m = Math.max(1, w / 25);
         return (b.getPixel(w / 2, m) >>> 24) > 0xF0 && (b.getPixel(w / 2, h - m) >>> 24) > 0xF0
@@ -447,14 +481,15 @@ abstract class HomeScene extends View {
     }
 
     /**
-     * The colour behind an icon with transparent edges: the average of its opaque pixels when it is mostly one colour,
-     * white when it has several (an average of red, green and blue is mud), dark grey when it has none.
+     * The colour behind a logo with transparent edges, chosen to stand out against it: white behind a multicoloured
+     * logo (an average of its colours is mud); behind a one-colour logo, the app's banner colour when it contrasts
+     * enough, else white for a dark logo and a dark slate for a light one (a white logo on its own white vanished).
      */
-    private static int dominant(Bitmap b) {
+    static int backdrop(Bitmap icon, int bannerColour) {
         long r = 0, g = 0, bl = 0, n = 0, rr = 0, gg = 0, bb = 0;
-        int step = Math.max(1, b.getWidth() / 16);
-        for (int y = 0; y < b.getHeight(); y += step) for (int x = 0; x < b.getWidth(); x += step) {
-            int p = b.getPixel(x, y);
+        int step = Math.max(1, icon.getWidth() / 16);
+        for (int y = 0; y < icon.getHeight(); y += step) for (int x = 0; x < icon.getWidth(); x += step) {
+            int p = icon.getPixel(x, y);
             if ((p >>> 24) < 0xC0) continue;
             int pr = (p >> 16) & 0xFF, pg = (p >> 8) & 0xFF, pb = p & 0xFF;
             r += pr; g += pg; bl += pb; rr += pr * pr; gg += pg * pg; bb += pb * pb; n++;
@@ -463,7 +498,21 @@ abstract class HomeScene extends View {
         double spread = Math.sqrt((rr / (double) n - Math.pow(r / (double) n, 2)) + (gg / (double) n - Math.pow(g / (double) n, 2))
                 + (bb / (double) n - Math.pow(bl / (double) n, 2)));
         if (spread > 90) return 0xFFF4F5F7;
-        return 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (bl / n);
+        int logo = 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (bl / n);
+        if (bannerColour != 0 && contrast(logo, bannerColour) >= 2.5) return bannerColour;
+        return contrast(logo, 0xFFF4F5F7) >= contrast(logo, 0xFF1C2230) ? 0xFFF4F5F7 : 0xFF1C2230;
+    }
+
+    /** WCAG contrast ratio of two opaque colours (1 to 21). */
+    static double contrast(int a, int b) {
+        double la = luminance(a), lb = luminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    private static double luminance(int c) {
+        double[] v = {((c >> 16) & 0xFF) / 255.0, ((c >> 8) & 0xFF) / 255.0, (c & 0xFF) / 255.0};
+        for (int i = 0; i < 3; i++) v[i] = v[i] <= 0.03928 ? v[i] / 12.92 : Math.pow((v[i] + 0.055) / 1.055, 2.4);
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
     }
 
     /** A square picture of the app's icon (or banner) for scenes to draw, made once per app list. */

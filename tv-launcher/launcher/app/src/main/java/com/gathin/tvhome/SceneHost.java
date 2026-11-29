@@ -105,8 +105,9 @@ final class SceneHost {
             if (planets) {
                 // Home keeps only the banner of a TV app: Orbit asks for its own icon (once per app list).
                 Drawable icon = e.icon;
-                if (icon == null && e.kind == AppAdapter.Entry.APP) {
-                    try { icon = pm.getApplicationIcon(e.pkg); } catch (Exception ignored) { }
+                if (e.kind == AppAdapter.Entry.APP) {
+                    Drawable sharp = sharpestIcon(pm, e);
+                    if (sharp != null) icon = sharp;
                 }
                 planet = HomeScene.planet(icon, e.banner, size);
             }
@@ -114,6 +115,25 @@ final class SceneHost {
         }
         list.add(new HomeScene.App(null, activity.getString(R.string.app_library), 0xFF3B4252, null, null));
         scene.setApps(list);
+    }
+
+    /**
+     * The app's icon at the highest density it ships (its TV activity's own icon first, then the app's), so a planet
+     * 320 pixels wide isn't an enlarged 96-pixel icon. Null when the app has none of its own.
+     */
+    private static Drawable sharpestIcon(android.content.pm.PackageManager pm, AppAdapter.Entry e) {
+        try {
+            android.content.pm.ActivityInfo activity = pm.getActivityInfo(e.component, 0);
+            int res = activity.getIconResource();
+            android.content.res.Resources resources = pm.getResourcesForApplication(activity.applicationInfo);
+            if (res != 0) {
+                Drawable d = resources.getDrawableForDensity(res, android.util.DisplayMetrics.DENSITY_XXXHIGH, null);
+                if (d != null) return d;
+            }
+            return pm.getApplicationIcon(e.pkg);
+        } catch (Exception | OutOfMemoryError ignored) {
+            return null;
+        }
     }
 
     /** The weather line changed (HomeWeather), or went away. */
