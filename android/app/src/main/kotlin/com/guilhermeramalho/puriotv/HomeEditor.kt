@@ -208,8 +208,26 @@ class HomeEditor(private val context: Context, private val scope: CoroutineScope
 
     /** A look is a preset of Home switches the launcher already has. Applies at once. */
     suspend fun setLook(look: String) {
-        if (!ready || _state.value.snapshot?.home?.supports("looks") != true || look !in LauncherHome.looks) throw UserMessage(s(R.string.wait_editor_look))
+        if (!ready || _state.value.snapshot?.home?.supports("looks") != true || look !in (_state.value.snapshot?.home?.lookChoices ?: LauncherHome.looks)) throw UserMessage(s(R.string.wait_editor_look))
         update("homeSettings", buildJsonObject { put("look", look) })
+    }
+
+    /** Keep watching above the dock on TV Home (Home 17). Applies at once. */
+    suspend fun setKeepWatchingRow(on: Boolean) {
+        if (!ready || _state.value.snapshot?.home?.supports("keepWatchingRow") != true) throw UserMessage(s(R.string.wait_editor_home))
+        update("homeSettings", buildJsonObject { put("keepWatchingRow", on) })
+    }
+
+    /** Keep watching's cards as frosted glass (true) or tinted (false) (Home 19). */
+    suspend fun setKeepWatchingFrost(on: Boolean) {
+        if (!ready || _state.value.snapshot?.home?.supports("keepWatchingFrost") != true) throw UserMessage(s(R.string.wait_editor_home))
+        update("homeSettings", buildJsonObject { put("keepWatchingFrost", on) })
+    }
+
+    /** The stars and comet of Orbit and Big type (Home 19). */
+    suspend fun setMotion(on: Boolean) {
+        if (!ready || _state.value.snapshot?.home?.supports("motion") != true) throw UserMessage(s(R.string.wait_editor_home))
+        update("homeSettings", buildJsonObject { put("motion", on) })
     }
 
     /** Weather by the clock on TV Home, placed by the TV itself. Applies at once. */

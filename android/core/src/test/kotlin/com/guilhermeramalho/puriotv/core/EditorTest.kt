@@ -66,6 +66,26 @@ class EditorTest {
         assertEquals(13, snapshot.home!!.version)
     }
 
+    /** HOM-L5 / KWT-12 on Android: Home 19 lists its looks, the motion and frosted switches; older Homes offer four. */
+    @Test fun homeNineteenListsItsLooksAndSwitches() {
+        val text = """{"features":["looks","motion","keepWatchingRow","keepWatchingFrost"],"look":"orbit",
+            "looks":["cinema","calm","glass","gallery","orbit","bigtype","corkboard","noir","neon"],
+            "motion":false,"keepWatchingRow":true,"keepWatchingFrost":true,"version":20}"""
+        val home = LauncherClient().json.decodeFromString(LauncherHome.serializer(), text)
+        assertEquals(listOf("cinema", "calm", "glass", "gallery", "orbit", "bigtype", "corkboard", "noir"), home.lookChoices)
+        assertEquals(false, home.motion)
+        assertEquals(true, home.keepWatchingRow)
+        assertEquals(true, home.keepWatchingFrost)
+        val older = LauncherClient().json.decodeFromString(LauncherHome.serializer(), """{"features":["looks"],"look":"glass"}""")
+        assertEquals(LauncherHome.looks, older.lookChoices)
+    }
+
+    /** WAL-01 on Android: the bundled pictures are valid photo IDs, the same as the iPhone's. */
+    @Test fun bundledWallpapersAreValidPhotos() {
+        assertEquals(6, BundledWallpaper.all.map { it.id }.toSet().size)
+        BundledWallpaper.all.forEach { HomeLayout(wallpaper = it.id).validate(); assertEquals(it, BundledWallpaper.with(it.id)) }
+    }
+
     @Test fun layoutValidation() {
         HomeLayout().validate()
         HomeLayout(wallpaper = "photo-123e4567-e89b-12d3-a456-426614174000").validate()

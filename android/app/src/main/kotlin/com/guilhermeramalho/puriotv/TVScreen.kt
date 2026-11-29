@@ -31,6 +31,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.BlurOn
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FileDownload
@@ -106,6 +112,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.guilhermeramalho.puriotv.core.BundledWallpaper
 import com.guilhermeramalho.puriotv.core.HomeLayout
 import com.guilhermeramalho.puriotv.core.LauncherHome
 import com.guilhermeramalho.puriotv.core.RemoteApp
@@ -130,8 +137,14 @@ sealed interface TVRoute {
 @Composable
 fun wallpaperName(id: String) = stringResource(when (id) {
     "quiet-night" -> R.string.wallpaper_quiet_night; "aurora" -> R.string.wallpaper_aurora; "dusk" -> R.string.wallpaper_dusk
-    else -> R.string.wallpaper_photo
+    else -> BundledWallpaper.with(id)?.let { bundledName(it) } ?: R.string.wallpaper_photo
 })
+
+fun bundledName(w: BundledWallpaper) = when (w.file) {
+    "lake-at-dusk" -> R.string.picture_lake_at_dusk; "aurora-over-reine" -> R.string.picture_aurora_over_reine
+    "ripples" -> R.string.picture_ripples; "star-cluster" -> R.string.picture_star_cluster
+    "sakura-at-night" -> R.string.picture_sakura_at_night; else -> R.string.picture_lanterns_in_snow
+}
 
 /**
  * The Home editor, shown once the new Home screen is on the TV (TVHomeView.editorContent): profile, preview, dock,
@@ -184,11 +197,12 @@ fun HomeEditorContent(model: RemoteModel, open: (TVRoute) -> Unit) {
         NavRow(Icons.Outlined.Image, stringResource(R.string.wallpaper), value = wallpaperName(layout.wallpaper)) { open(TVRoute.Wallpaper) }
         ed.snapshot?.home?.takeIf { it.supports("looks") }?.let { home ->
             RowDivider()
-            NavRow(Icons.Outlined.AutoAwesome, stringResource(R.string.look), stringResource(R.string.look_detail), value = lookName(home.look ?: "cinema")) { open(TVRoute.Look) }
+            NavRow(Icons.Outlined.AutoAwesome, stringResource(R.string.look), stringResource(if (home.lookChoices.size > 4) R.string.look_detail_more else R.string.look_detail), value = lookName(home.look ?: "cinema")) { open(TVRoute.Look) }
         }
         ed.snapshot?.home?.takeIf { it.supports("weather") }?.let { home ->
             RowDivider()
             WeatherRow(home, model)
+            if (home.supports("keepWatchingRow")) { RowDivider(); KeepWatchingRowSetting(home, model) }
         }
         RowDivider()
         NavRow(Icons.Outlined.GridView, stringResource(R.string.apps_and_order), stringResource(R.string.apps_and_order_detail)) { open(TVRoute.Apps) }
@@ -359,7 +373,26 @@ fun WallpaperScreen(model: RemoteModel, onBack: () -> Unit) {
                 }
             }
         }
-        if (HomeLayout.validPhoto(layout.wallpaper)) SecondaryButton(stringResource(R.string.adjust_framing), Icons.Outlined.Crop) {
+        SectionTitle(stringResource(R.string.pictures))
+        BundledWallpaper.all.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { w ->
+                    val thumb = remember(w.file) { settings.bundledThumbnail(w) }
+                    Box(Modifier.weight(1f).height(110.dp).clip(RoundedCornerShape(17.dp)).clickable {
+                        try { settings.useBundled(w) } catch (e: Exception) { settings.notice.value = errorText(context, e) }
+                    }) {
+                        if (thumb != null) Image(thumb.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
+                        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(bundledName(w)), color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+                            if (layout.wallpaper == w.id) Icon(Icons.Outlined.CheckCircle, null, tint = Color.White)
+                        }
+                    }
+                }
+            }
+        }
+        Caption(stringResource(R.string.pictures_credit, BundledWallpaper.all.joinToString(", ") { it.credit }))
+        if (HomeLayout.validPhoto(layout.wallpaper) && BundledWallpaper.with(layout.wallpaper) == null) SecondaryButton(stringResource(R.string.adjust_framing), Icons.Outlined.Crop) {
             framing = settings.framingSource(layout.wallpaper)
         }
         LayoutApplyStatus(model)
@@ -446,7 +479,11 @@ private fun FramingGuide() = Canvas(Modifier.fillMaxSize()) {
 }
 
 @Composable
-fun lookName(look: String) = stringResource(when (look) { "calm" -> R.string.look_calm; "glass" -> R.string.look_glass; "gallery" -> R.string.look_gallery; else -> R.string.look_cinema })
+fun lookName(look: String) = stringResource(when (look) {
+    "calm" -> R.string.look_calm; "glass" -> R.string.look_glass; "gallery" -> R.string.look_gallery
+    "orbit" -> R.string.look_orbit; "bigtype" -> R.string.look_bigtype; "corkboard" -> R.string.look_corkboard; "noir" -> R.string.look_noir
+    else -> R.string.look_cinema
+})
 
 /** How TV Home looks (LookView): each look switches on features Home already has; apps, order and wallpaper stay. */
 @Composable
@@ -458,7 +495,7 @@ fun LookScreen(model: RemoteModel, onBack: () -> Unit) {
     val current = ed.snapshot?.home?.look ?: "cinema"
     SubPage(stringResource(R.string.look), onBack) {
         Caption(stringResource(R.string.look_intro))
-        LauncherHome.looks.chunked(2).forEach { pair ->
+        (ed.snapshot?.home?.lookChoices ?: LauncherHome.looks).chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { look ->
                     val selected = current == look
@@ -477,7 +514,11 @@ fun LookScreen(model: RemoteModel, onBack: () -> Unit) {
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row {
-                                Icon(when (look) { "calm" -> Icons.Outlined.Schedule; "glass" -> Icons.Outlined.Layers; "gallery" -> Icons.Outlined.Collections; else -> Icons.Outlined.AutoAwesome }, null)
+                                Icon(when (look) {
+                                    "calm" -> Icons.Outlined.Schedule; "glass" -> Icons.Outlined.Layers; "gallery" -> Icons.Outlined.Collections
+                                    "orbit" -> Icons.Outlined.Public; "bigtype" -> Icons.Outlined.TextFields; "corkboard" -> Icons.Outlined.PushPin; "noir" -> Icons.Outlined.Search
+                                    else -> Icons.Outlined.AutoAwesome
+                                }, null)
                                 Spacer(Modifier.weight(1f))
                                 if (working == look) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                                 else if (selected) Icon(Icons.Rounded.Check, null, tint = Quiet.cyan)
@@ -485,6 +526,8 @@ fun LookScreen(model: RemoteModel, onBack: () -> Unit) {
                             Text(lookName(look), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Text(stringResource(when (look) {
                                 "calm" -> R.string.look_calm_detail; "glass" -> R.string.look_glass_detail; "gallery" -> R.string.look_gallery_detail
+                                "orbit" -> R.string.look_orbit_detail; "bigtype" -> R.string.look_bigtype_detail
+                                "corkboard" -> R.string.look_corkboard_detail; "noir" -> R.string.look_noir_detail
                                 else -> R.string.look_cinema_detail
                             }), fontSize = 11.sp, color = Quiet.muted)
                         }
@@ -492,7 +535,38 @@ fun LookScreen(model: RemoteModel, onBack: () -> Unit) {
                 }
             }
         }
+        val home = ed.snapshot?.home
+        if (home != null && home.supports("motion") && current in listOf("orbit", "bigtype")) {
+            RowCard { HomeSwitch(model, stringResource(R.string.motion), stringResource(R.string.motion_detail), home.motion != false, Icons.Outlined.AutoAwesome) { model.editor.setMotion(it) } }
+        }
+        if (home != null && home.supports("keepWatchingFrost")) {
+            RowCard { HomeSwitch(model, stringResource(R.string.frosted_glass), stringResource(R.string.frosted_glass_detail), home.keepWatchingFrost == true, Icons.Outlined.BlurOn) { model.editor.setKeepWatchingFrost(it) } }
+        }
         Caption(stringResource(R.string.changes_apply_right_away))
+    }
+}
+
+/** Keep watching on TV Home itself (Home 17): up to three shows above the dock (Home 19), See all for the rest. */
+@Composable
+fun KeepWatchingRowSetting(home: LauncherHome, model: RemoteModel) {
+    HomeSwitch(model, stringResource(R.string.keep_watching_on_home), stringResource(R.string.keep_watching_on_home_detail),
+        home.keepWatchingRow == true, Icons.Outlined.VideoLibrary) { model.editor.setKeepWatchingRow(it) }
+}
+
+/** A Home setting that applies at once on the TV, greyed while it does. */
+@Composable
+fun HomeSwitch(model: RemoteModel, title: String, detail: String, on: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector,
+               change: suspend (Boolean) -> Unit) {
+    val ed by model.editor.state.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var working by remember { mutableStateOf(false) }
+    SwitchRow(title, detail, on, icon, enabled = !working && ed.ready) { value ->
+        working = true
+        scope.launch {
+            try { change(value) } catch (e: Exception) { model.settings.notice.value = errorText(context, e) }
+            working = false
+        }
     }
 }
 

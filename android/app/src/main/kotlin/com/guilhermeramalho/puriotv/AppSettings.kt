@@ -144,6 +144,24 @@ class AppSettings(private val context: Context) {
         return id
     }
 
+    /** Makes a bundled picture the layout's wallpaper: written once as the JPEG the TV receives, then picked like a photo. */
+    fun useBundled(wallpaper: com.guilhermeramalho.puriotv.core.BundledWallpaper): String {
+        val file = photoFile(wallpaper.id) ?: throw UserMessage(context.getString(R.string.picture_load_failed))
+        if (!file.exists()) {
+            val bitmap = context.assets.open("wallpapers/${wallpaper.file}.webp").use { BitmapFactory.decodeStream(it) }
+                ?: throw UserMessage(context.getString(R.string.picture_load_failed))
+            val encoded = Images.jpegUnder(bitmap, 1_000_000) ?: throw UserMessage(context.getString(R.string.picture_load_failed))
+            file.writeBytes(encoded)
+        }
+        editLayout { it.copy(wallpaper = wallpaper.id) }
+        return wallpaper.id
+    }
+
+    /** A small copy of a bundled picture for the picker (decoded at a quarter size). */
+    fun bundledThumbnail(wallpaper: com.guilhermeramalho.puriotv.core.BundledWallpaper): Bitmap? = runCatching {
+        context.assets.open("wallpapers/${wallpaper.file}.webp").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 4 }) }
+    }.getOrNull()
+
     /** The photo to frame for this wallpaper: its saved original, or the wallpaper itself for older ones. */
     fun framingSource(id: String): Bitmap? =
         (sourceFile(id)?.takeIf { it.exists() } ?: photoFile(id)?.takeIf { it.exists() })?.let { BitmapFactory.decodeFile(it.path) }

@@ -100,11 +100,41 @@ data class LauncherHome(
     val locationAllowed: Boolean? = null,
     val look: String? = null,
     val version: Int? = null,
+    /** Keep watching above the dock on TV Home (Home 17, feature "keepWatchingRow"). */
+    val keepWatchingRow: Boolean? = null,
+    /** Its cards as frosted glass instead of tinted (Home 19, feature "keepWatchingFrost"). */
+    val keepWatchingFrost: Boolean? = null,
+    /** The looks this Home offers (Home 19+); older Homes send none and offer the first four. */
+    val looks: List<String>? = null,
+    /** Stars and comet of the looks with a sky (Home 19, feature "motion"). */
+    val motion: Boolean? = null,
 ) {
     fun supports(feature: String) = features?.contains(feature) ?: false
 
+    /** The looks to offer: the ones this Home lists that the app knows, or the first four for older Homes. */
+    val lookChoices: List<String> get() = looks?.let { list -> knownLooks.filter { it in list } } ?: Companion.looks
+
     companion object {
         val looks = listOf("cinema", "calm", "glass", "gallery")
+        val knownLooks = looks + listOf("orbit", "bigtype", "corkboard", "noir")
+    }
+}
+
+/**
+ * The pictures that ship with the app (assets/wallpapers, WebP at 1280×720), the same six as the iPhone's with the same
+ * fixed photo IDs: picking one makes it an ordinary photo wallpaper, so the TV needs nothing new.
+ */
+data class BundledWallpaper(val id: String, val file: String, val credit: String) {
+    companion object {
+        val all = listOf(
+            BundledWallpaper("photo-609DE575-9974-4F47-AEB7-80DC83BD0560", "lake-at-dusk", "jony Y"),
+            BundledWallpaper("photo-76766286-7FC7-49A6-9211-43F8CD2CE6BB", "aurora-over-reine", "Johny Goerend"),
+            BundledWallpaper("photo-2B1323CB-1EAB-4D02-AE87-E19452AE62A1", "ripples", "Biel Morro"),
+            BundledWallpaper("photo-506D38D3-6E7F-4D7A-B556-D6F2A2D409CB", "star-cluster", "NASA, ESA (Hubble)"),
+            BundledWallpaper("photo-F3BA72FC-5F43-4008-BA3E-774708CD057F", "sakura-at-night", "Takashi Miyazaki"),
+            BundledWallpaper("photo-83F30016-5E4C-4337-AA18-D2FA5C5FAA09", "lanterns-in-snow", "Julien"),
+        )
+        fun with(id: String) = all.firstOrNull { it.id == id }
     }
 }
 
@@ -121,7 +151,7 @@ class LauncherSnapshot(
     fun validate() {
         layout.validate()
         home?.let { h ->
-            if ((h.weatherPlace?.length ?: 0) > 60 || (h.features?.size ?: 0) > 32 || (h.look != null && h.look !in LauncherHome.looks))
+            if ((h.weatherPlace?.length ?: 0) > 60 || (h.features?.size ?: 0) > 32 || (h.look != null && h.look !in LauncherHome.knownLooks) || (h.looks?.size ?: 0) > 32)
                 throw RemoteFailure(Problem.EDITOR_INVALID, "Invalid TV editor response")
         }
         val ok = revision.length <= 120 && apps.size <= 200 && inputs.size <= 40 && (wallpaperJPEG?.size ?: 0) <= 1_000_000 &&
