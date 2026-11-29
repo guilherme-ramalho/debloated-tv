@@ -4,14 +4,14 @@
     python3 scripts/store-art.py [lang …]       every language in scripts/store-art.json when none is given
 
 Design (decided Nov 2026 on the "Purio TV store page preview" canvas): frames 1-3 are one panorama (cluttered stock
-TV → Purio Home → the remote), then Photos & videos, the four looks on the TV, typing with the iPhone keyboard, Siri,
+TV → Purio Home → the remote), then Photos & videos, four of the eight looks on the TV, typing with the iPhone keyboard, Siri,
 and "free". Accent teal. Text per language in scripts/store-art.json; headlines shrink to fit their frame.
 
 Inputs:
   ios/build/store-shots-auto/6.3/<lang>/{01-remote,04-type,05-actions,09-show-video}.png   from store-shots-auto.sh
   ios/build/store-shots-auto/assets/   not in git:
     tv-home.jpg   Purio Home (Cinema look) on the TCL, 1920x1080
-    calm.png glass.png gallery.png   the looks on the TV emulator (Purio Home 18 via its ThemeProvider), 1920x1080
+    orbit.png bigtype.png corkboard.png noir.png   the looks on the TV emulator (Purio Home 20 via its ThemeProvider), 1920x1080
     family.jpg    Pexels photo 6624373 by Keira Burton (Pexels license: free commercial use, no attribution)
   Emulator wallpapers (Pexels license): 1252890 (Calm), 417074 (Glass), 3408744 (Gallery).
 
@@ -86,7 +86,7 @@ def page(lang):
                    for row in ['qwertyuiop', 'asdfghjkl-', 'zxcvbnm,.⌫'])
     looks = t['looks']
     smalls = ''.join(f'<div class="mini"><div class="tv"><img src="{s(f)}"></div><div class="cap">{n}</div></div>'
-                     for f, n in zip(['calm.png', 'glass.png', 'gallery.png'], looks[1:]))
+                     for f, n in zip(['bigtype.png', 'corkboard.png', 'noir.png'], looks[1:]))
     return f'''<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=block">
 <style>
@@ -174,7 +174,7 @@ body{{width:2400px;height:652px;position:relative;overflow:hidden;font-family:'I
 </div>
 
 <div class="f" style="left:1200px;background:{LIGHT}">
-  <div class="tvb" style="left:10px;top:206px;width:280px;padding:5px"><img src="{s('tv-home.jpg')}"></div>
+  <div class="tvb" style="left:10px;top:206px;width:280px;padding:5px"><img src="{s('orbit.png')}"></div>
   <div class="abs" style="left:10px;top:372px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:{NAVY}">
     <svg width="16" height="16" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="#0B1328"/><path d="M5 9.3l2.6 2.6L13 6.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>{looks[0]}</div>
   <div class="abs" style="left:10px;top:408px;width:280px;display:flex;gap:8px">{smalls}</div>
