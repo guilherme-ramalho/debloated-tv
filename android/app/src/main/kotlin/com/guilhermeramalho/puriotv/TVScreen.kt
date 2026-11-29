@@ -512,17 +512,15 @@ fun LookScreen(model: RemoteModel, onBack: () -> Unit) {
                         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Quiet.cyan else Quiet.edge),
                         modifier = Modifier.weight(1f).heightIn(min = 128.dp),
                     ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row {
-                                Icon(when (look) {
-                                    "calm" -> Icons.Outlined.Schedule; "glass" -> Icons.Outlined.Layers; "gallery" -> Icons.Outlined.Collections
-                                    "orbit" -> Icons.Outlined.Public; "bigtype" -> Icons.Outlined.TextFields; "corkboard" -> Icons.Outlined.PushPin; "noir" -> Icons.Outlined.Search
-                                    else -> Icons.Outlined.AutoAwesome
-                                }, null)
-                                Spacer(Modifier.weight(1f))
-                                if (working == look) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                                else if (selected) Icon(Icons.Rounded.Check, null, tint = Quiet.cyan)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // A picture of the look on a TV (assets/looks, the iPhone's captures; his ask, 29 Nov).
+                            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+                                val preview = remember(look) { runCatching { context.assets.open("looks/$look.jpg").use { BitmapFactory.decodeStream(it) } }.getOrNull() }
+                                if (preview != null) Image(preview.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                if (working == look) CircularProgressIndicator(Modifier.align(Alignment.TopEnd).padding(8.dp).size(16.dp), strokeWidth = 2.dp)
+                                else if (selected) Icon(Icons.Outlined.CheckCircle, null, tint = Quiet.cyan, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
                             }
+                            Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(lookName(look), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Text(stringResource(when (look) {
                                 "calm" -> R.string.look_calm_detail; "glass" -> R.string.look_glass_detail; "gallery" -> R.string.look_gallery_detail
@@ -530,6 +528,7 @@ fun LookScreen(model: RemoteModel, onBack: () -> Unit) {
                                 "corkboard" -> R.string.look_corkboard_detail; "noir" -> R.string.look_noir_detail
                                 else -> R.string.look_cinema_detail
                             }), fontSize = 11.sp, color = Quiet.muted)
+                            }
                         }
                     }
                 }

@@ -613,6 +613,22 @@ struct WeatherRow: View {
     }
 }
 
+/// A look as it appears on the TV: a small capture shipped with the app (about 24 KB each), the symbol as a fallback.
+struct LookPreview: View {
+    let look: String
+    var body: some View {
+        Group {
+            if let url = Bundle.main.url(forResource: look, withExtension: "jpg", subdirectory: "LookPreviews"),
+               let image = UIImage(contentsOfFile: url.path) {
+                Image(uiImage: image).resizable().aspectRatio(16 / 9, contentMode: .fill)
+            } else {
+                QuietTheme.panel.aspectRatio(16 / 9, contentMode: .fill)
+            }
+        }
+        .frame(maxWidth: .infinity).clipped().accessibilityHidden(true)
+    }
+}
+
 /// The twinkling stars and the comet of Orbit and Big type (Home 19). About 12 small redraws a second while Home is on
 /// screen, none otherwise; off, the stars stay still and cost nothing.
 struct MotionSetting: View {
@@ -741,17 +757,19 @@ struct LookView: View {
                 ForEach(editor.snapshot?.home?.lookChoices ?? LauncherHome.looks, id: \.self) { look in
                     Button { pick(look) } label: {
                         VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Image(systemName: Self.symbol(look)).font(.system(size: 22))
-                                Spacer()
-                                if working == look { ProgressView().controlSize(.small) }
-                                else if current == look { Image(systemName: "checkmark").foregroundStyle(QuietTheme.cyan) }
+                            // A picture of the look on a TV (emulator capture, Resources/LookPreviews; his ask, 29 Nov).
+                            ZStack(alignment: .topTrailing) {
+                                LookPreview(look: look)
+                                if working == look { ProgressView().controlSize(.small).padding(8) }
+                                else if current == look { Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(.white, QuietTheme.cyan).padding(6) }
                             }
-                            Text(Self.name(look)).font(.system(size: 15, weight: .semibold))
+                            Text(Self.name(look)).font(.system(size: 15, weight: .semibold)).padding(.horizontal, 10)
                             Text(Self.detail(look)).font(.system(size: 11)).foregroundStyle(QuietTheme.muted).fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 10).padding(.bottom, 10)
                         }
-                        .foregroundStyle(.white).padding(14).frame(maxWidth: .infinity, minHeight: 128, alignment: .topLeading)
+                        .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .topLeading)
                         .background(QuietTheme.panel, in: RoundedRectangle(cornerRadius: 16))
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(current == look ? QuietTheme.cyan : QuietTheme.edge, lineWidth: current == look ? 2 : 1))
                     }.buttonStyle(.plain).disabled(working != nil || !editor.ready)
                         .accessibilityAddTraits(current == look ? .isSelected : [])
